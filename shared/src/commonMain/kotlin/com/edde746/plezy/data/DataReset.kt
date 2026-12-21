@@ -8,7 +8,7 @@ import com.edde746.plezy.importer.resetMarker
 import com.edde746.plezy.log.Log
 import com.edde746.plezy.secrets.SecretStore
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
+import com.edde746.plezy.compat.IO
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.io.buffered

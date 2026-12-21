@@ -27,7 +27,7 @@ import com.edde746.plezy.settings.ProfileSettingsRepository
 import com.edde746.plezy.settings.ServerSettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
+import com.edde746.plezy.compat.IO
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Clock

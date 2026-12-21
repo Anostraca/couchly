@@ -1,0 +1,3 @@
+kmp-kit base deb529f2f247b596b95eaaae0164c3245353f79c https://github.com/edde746/kmp-kit.git
+mpv-build base 731c8d2ba727e5192ff12325e9e8d8505ccc2366 https://github.com/edde746/mpv-build.git
+openwatchparty base 1d44a34261aeb63cf98f13de992ac5e3e2edfd81 https://github.com/edde746/openwatchparty.git

@@ -1,0 +1,127 @@
+diff --git a/kotlin/mpv-engine-core/build.gradle.kts b/kotlin/mpv-engine-core/build.gradle.kts
+index d47623b..1056cdd 100644
+--- a/kotlin/mpv-engine-core/build.gradle.kts
++++ b/kotlin/mpv-engine-core/build.gradle.kts
+@@ -7,7 +7,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+ 
+ plugins {
+     alias(libs.plugins.kotlin.multiplatform)
+-    alias(libs.plugins.android.kmp.library)
+     alias(libs.plugins.kotlin.serialization)
+     alias(libs.plugins.maven.publish)
+ }
+@@ -18,6 +17,9 @@ kotlin {
+     jvmToolchain(25)
+     explicitApi()
+ 
++    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
++    wasmJs { browser() }
++
+     jvm {
+         // Built with JDK 25, for Java 17: -Xjdk-release keeps the JDK API it compiles against at 17's too.
+         compilerOptions {
+@@ -26,21 +28,7 @@ kotlin {
+         }
+     }
+ 
+-    android {
+-        namespace = "dev.edde746.mpv.engine"
+-        compileSdk = 37
+-        minSdk = 25
+-        // The module uses no Android API past its minSdk (android.util.Log): a consumer compiles against any SDK.
+-        aarMetadata { minCompileSdk = 26 }
+-        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+-    }
+ 
+-    iosArm64()
+-    iosSimulatorArm64()
+-    macosArm64()
+-    macosX64()
+-    tvosArm64()
+-    tvosSimulatorArm64()
+ 
+     sourceSets {
+         commonMain.dependencies {
+diff --git a/kotlin/mpv-engine-core/src/commonMain/kotlin/dev/edde746/mpv/engine/IoCompat.kt b/kotlin/mpv-engine-core/src/commonMain/kotlin/dev/edde746/mpv/engine/IoCompat.kt
+new file mode 100644
+index 0000000..8209d2d
+--- /dev/null
++++ b/kotlin/mpv-engine-core/src/commonMain/kotlin/dev/edde746/mpv/engine/IoCompat.kt
+@@ -0,0 +1,6 @@
++package dev.edde746.mpv.engine
++
++import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.coroutines.Dispatchers
++
++internal expect val Dispatchers.IO: CoroutineDispatcher
+diff --git a/kotlin/mpv-engine-core/src/commonMain/kotlin/dev/edde746/mpv/engine/Shaders.kt b/kotlin/mpv-engine-core/src/commonMain/kotlin/dev/edde746/mpv/engine/Shaders.kt
+index 464a3a3..9f24306 100644
+--- a/kotlin/mpv-engine-core/src/commonMain/kotlin/dev/edde746/mpv/engine/Shaders.kt
++++ b/kotlin/mpv-engine-core/src/commonMain/kotlin/dev/edde746/mpv/engine/Shaders.kt
+@@ -2,7 +2,6 @@ package dev.edde746.mpv.engine
+ 
+ import kotlinx.coroutines.CoroutineDispatcher
+ import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.IO
+ import kotlinx.coroutines.sync.Mutex
+ import kotlinx.coroutines.sync.withLock
+ import kotlinx.coroutines.withContext
+diff --git a/kotlin/mpv-engine-core/src/commonMain/kotlin/dev/edde746/mpv/engine/SubtitleFonts.kt b/kotlin/mpv-engine-core/src/commonMain/kotlin/dev/edde746/mpv/engine/SubtitleFonts.kt
+index b082ca5..e2704ac 100644
+--- a/kotlin/mpv-engine-core/src/commonMain/kotlin/dev/edde746/mpv/engine/SubtitleFonts.kt
++++ b/kotlin/mpv-engine-core/src/commonMain/kotlin/dev/edde746/mpv/engine/SubtitleFonts.kt
+@@ -2,7 +2,6 @@ package dev.edde746.mpv.engine
+ 
+ import kotlinx.coroutines.CoroutineDispatcher
+ import kotlinx.coroutines.Dispatchers
+-import kotlinx.coroutines.IO
+ import kotlinx.coroutines.sync.Mutex
+ import kotlinx.coroutines.sync.withLock
+ import kotlinx.coroutines.withContext
+diff --git a/kotlin/mpv-engine-core/src/jvmMain/kotlin/dev/edde746/mpv/engine/IoCompat.jvm.kt b/kotlin/mpv-engine-core/src/jvmMain/kotlin/dev/edde746/mpv/engine/IoCompat.jvm.kt
+new file mode 100644
+index 0000000..52a9ca0
+--- /dev/null
++++ b/kotlin/mpv-engine-core/src/jvmMain/kotlin/dev/edde746/mpv/engine/IoCompat.jvm.kt
+@@ -0,0 +1,6 @@
++package dev.edde746.mpv.engine
++
++import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.coroutines.Dispatchers
++
++internal actual val Dispatchers.IO: CoroutineDispatcher get() = kotlinx.coroutines.Dispatchers.IO
+diff --git a/kotlin/mpv-engine-core/src/wasmJsMain/kotlin/dev/edde746/mpv/engine/IoShim.wasmJs.kt b/kotlin/mpv-engine-core/src/wasmJsMain/kotlin/dev/edde746/mpv/engine/IoShim.wasmJs.kt
+new file mode 100644
+index 0000000..df40af6
+--- /dev/null
++++ b/kotlin/mpv-engine-core/src/wasmJsMain/kotlin/dev/edde746/mpv/engine/IoShim.wasmJs.kt
+@@ -0,0 +1,6 @@
++package dev.edde746.mpv.engine
++
++import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.coroutines.Dispatchers
++
++internal actual val Dispatchers.IO: CoroutineDispatcher get() = Dispatchers.Default
+diff --git a/kotlin/mpv-engine-core/src/wasmJsMain/kotlin/dev/edde746/mpv/engine/PlatformLogger.wasmJs.kt b/kotlin/mpv-engine-core/src/wasmJsMain/kotlin/dev/edde746/mpv/engine/PlatformLogger.wasmJs.kt
+new file mode 100644
+index 0000000..107fe38
+--- /dev/null
++++ b/kotlin/mpv-engine-core/src/wasmJsMain/kotlin/dev/edde746/mpv/engine/PlatformLogger.wasmJs.kt
+@@ -0,0 +1,7 @@
++package dev.edde746.mpv.engine
++
++internal actual fun platformLogger(): EngineLogger = EngineLogger { level, tag, message, error ->
++    println("[$level] $tag: $message" + (error?.let { " ($it)" } ?: ""))
++}
++
++internal actual fun Throwable.takeStackTraceOf(original: Throwable) {}
+diff --git a/kotlin/settings.gradle.kts b/kotlin/settings.gradle.kts
+index bf8146b..cee0208 100644
+--- a/kotlin/settings.gradle.kts
++++ b/kotlin/settings.gradle.kts
+@@ -53,4 +53,4 @@ gradle.beforeProject {
+ 
+ rootProject.name = "mpv-kotlin"
+ 
+-include(":mpv-engine-core", ":mpv-engine-desktop", ":mpv-engine-android", ":mpv-android")
++include(":mpv-engine-core")

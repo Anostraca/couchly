@@ -29,7 +29,7 @@ strings {
 
 // SKIE only does work for Apple frameworks, which only build on macOS. :dev applies it the same way for Debug's
 // PlezyKit.
-if (System.getProperty("os.name").startsWith("Mac")) {
+if (false && System.getProperty("os.name").startsWith("Mac")) {
     apply(plugin = libs.plugins.skie.get().pluginId)
     extensions.configure<SkieExtension> {
         // No Swift goes into the framework from Kotlin's source sets. SKIE adds the bundled Swift's directory to the
@@ -90,6 +90,10 @@ kotlin {
         }
     }
 
+    // Tizen feasibility experiment: browser target.
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs { browser() }
+
     // Desktop app (Windows/Linux).
     jvm {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
@@ -99,7 +103,7 @@ kotlin {
     // the Release configuration's PlezyKit, without the development session (the Xcode script phase's
     // `:shared:embedAndSignAppleFrameworkForXcode`); Debug's is :dev's, with it. The Mac app is universal, so macOS has
     // an Intel target too (macosX64, deprecated by Kotlin but still built); iOS and tvOS are arm64 only.
-    listOf(iosArm64(), iosSimulatorArm64(), macosArm64(), macosX64(), tvosArm64(), tvosSimulatorArm64()).forEach { target ->
+    if (false) listOf(iosArm64(), iosSimulatorArm64(), macosArm64(), macosX64(), tvosArm64(), tvosSimulatorArm64()).forEach { target ->
         target.binaries.framework(listOf(NativeBuildType.RELEASE)) {
             baseName = "PlezyKit"
             isStatic = true
@@ -140,13 +144,15 @@ kotlin {
         getByName("jvmAndAndroidMain").dependencies {
             implementation(libs.ktor.client.okhttp)
         }
+        getByName("wasmJsMain").dependencies {
+            implementation("io.ktor:ktor-client-js:3.6.2")
+            implementation("app.cash.sqldelight:web-worker-driver:2.4.1")
+        }
         // The desktop's DNS-SD for casting (cast/JmdnsCastDiscovery.kt).
         jvmMain.dependencies {
             implementation(libs.jmdns)
         }
-        appleMain.dependencies {
-            implementation(libs.ktor.client.darwin)
-        }
+
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
@@ -345,9 +351,7 @@ kotlin {
         jvmMain.dependencies {
             implementation(libs.sqldelight.sqlite.driver)
         }
-        appleMain.dependencies {
-            implementation(libs.sqldelight.native.driver)
-        }
+
         if (androidEnabled) {
             getByName("androidMain").dependencies {
                 implementation(libs.sqldelight.android.driver)
@@ -418,7 +422,7 @@ val licenseTest = tasks.register<Test>("licenseTest") {
         inputs.file(licenseFiles).withPropertyName("androidLicenseFiles").withPathSensitivity(PathSensitivity.NONE)
         systemProperty("plezy.shippedLicenseFiles.android", licenseFiles.absolutePath)
     }
-    val appleModules = configurations.named("iosArm64CompileKlibraries").map { klibraries ->
+    val appleModules = if (true) provider { emptyList<String>() } else configurations.named("iosArm64CompileKlibraries").map { klibraries ->
         klibraries.incoming.resolutionResult.allComponents
             .mapNotNull { (it.id as? ModuleComponentIdentifier)?.moduleIdentifier?.toString() }.sorted()
     }
@@ -461,7 +465,7 @@ tasks.named("jvmTest") { dependsOn(checkTestNames) }
 // then has no entitlements (OSStatus -34018). So the test runs a copy of the binary in the temporary folder. The
 // macOS test binary is unsigned and the data protection keychain accepts only team-signed apps, so they don't run on
 // macOS.
-if (System.getProperty("os.name").startsWith("Mac")) {
+if (false && System.getProperty("os.name").startsWith("Mac")) {
     val entitlements = layout.projectDirectory.file("src/appleTest/keychain-tests.entitlements")
     // One folder per checkout, so two checkouts' runs never share a copy.
     val staging = File(System.getProperty("java.io.tmpdir"), "plezy-simulator-tests/${projectDir.absolutePath.hashCode().toUInt()}")

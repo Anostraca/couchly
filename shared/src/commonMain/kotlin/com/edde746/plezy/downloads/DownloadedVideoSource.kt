@@ -21,7 +21,7 @@ import com.edde746.plezy.model.TrickplayInfo
 import com.edde746.plezy.model.buildGlobalKey
 import com.edde746.plezy.playback.source.fileUrl
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
+import com.edde746.plezy.compat.IO
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.io.buffered

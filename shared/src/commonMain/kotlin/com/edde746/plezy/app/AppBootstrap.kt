@@ -29,7 +29,7 @@ import io.ktor.client.HttpClient
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
-import kotlinx.coroutines.runBlocking
+import com.edde746.plezy.compat.runBlocking
 import kotlin.time.Clock
 
 /**

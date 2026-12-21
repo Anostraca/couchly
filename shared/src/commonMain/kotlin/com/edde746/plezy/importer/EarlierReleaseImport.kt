@@ -15,7 +15,7 @@ import com.edde746.plezy.settings.SettingsMigrations
 import com.edde746.plezy.trackers.TrackerTokenStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
+import com.edde746.plezy.compat.IO
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext

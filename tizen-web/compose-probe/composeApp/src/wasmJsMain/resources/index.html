@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plezy Compose/Wasm probe</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #101014; }
+  #probe-status { position: fixed; left: 24px; bottom: 16px; color: #aaa; font: 18px sans-serif; z-index: 10; white-space: pre-wrap; }
+  #probe-status.err { color: #ff6b6b; font-size: 22px; }
+</style>
+<script src="settings.js"></script>
+<script>
+// Bootstrap: runs before the Kotlin/Wasm bundle. Error reporting, loader timing and a
+// streaming-compile fallback for packaged Tizen apps (wrong .wasm MIME or file:// fetch).
+(function () {
+  var cfg = window.PROBE_CONFIG || {};
+  var collector = cfg.collector || "http://192.168.1.80:8765";
+  var P = window.__probe = { t_bootstrap: performance.now(), wasm: [] };
+  var seq = 0;
+
+  function status(text, isErr) {
+    var el = document.getElementById("probe-status");
+    if (!el) { document.addEventListener("DOMContentLoaded", function () { status(text, isErr); }); return; }
+    el.textContent = text || "";
+    el.className = isErr ? "err" : "";
+  }
+  window.probeStatus = function (t) { status(t, false); };
+  // Compose draws into a closed shadow root and only takes DOM focus on a pointer click. With a
+  // TV remote DOM focus stays on <body> and keys never reach Compose, so keep a reference to the
+  // shadow roots it attaches (mode unchanged) and focus its focusable element explicitly.
+  var shadowRoots = [];
+  if (Element.prototype.attachShadow) {
+    var origAttach = Element.prototype.attachShadow;
+    Element.prototype.attachShadow = function (init) {
+      var root = origAttach.call(this, init);
+      shadowRoots.push(root);
+      return root;
+    };
+  }
+  window.probeFocusCompose = function () {
+    var target = null;
+    for (var i = 0; i < shadowRoots.length && !target; i++) {
+      target = shadowRoots[i].querySelector("[tabindex]:not([aria-hidden])") || shadowRoots[i].querySelector("canvas");
+    }
+    if (target) target.focus();
+    var ae = document.activeElement;
+    return (target ? target.tagName : "no-target") + "/" + shadowRoots.length + " active=" + (ae ? ae.tagName : "none");
+  };
+  window.addEventListener("focus", function () { window.probeFocusCompose(); });
+
+  window.probePost = function (event, data) {
+    var rec = data && typeof data === "object" ? data : { value: data };
+    rec.app = "composeprobe";
+    rec.event = event;
+    rec.seq = ++seq;
+    rec.t_ms = rec.t_ms != null ? rec.t_ms : Math.round(performance.now() * 10) / 10;
+    var body = JSON.stringify(rec);
+    try { console.log("[probe]", body); } catch (e) {}
+    try {
+      var x = new XMLHttpRequest();
+      x.open("POST", collector + "/log", true);
+      x.setRequestHeader("Content-Type", "application/json");
+      x.send(body);
+    } catch (e) {}
+  };
+  function err(event, e, extra) {
+    var rec = extra || {};
+    rec.message = String((e && e.message) || e);
+    rec.stack = e && e.stack ? String(e.stack).slice(0, 4000) : "";
+    window.probePost(event, rec);
+    status(event + ": " + rec.message, true);
+  }
+
+  window.onerror = function (msg, src, line, col, e) {
+    err("composeprobe_onerror", e || msg, { src: String(src || ""), line: line, col: col });
+  };
+  window.addEventListener("unhandledrejection", function (ev) { err("composeprobe_unhandledrejection", ev.reason); });
+
+  // Feature detection (WasmGC struct type, legacy exception handling try/catch).
+  function v(bytes) { try { return WebAssembly.validate(new Uint8Array(bytes)); } catch (e) { return false; } }
+  P.features = {
+    webassembly: typeof WebAssembly === "object",
+    instantiateStreaming: typeof WebAssembly === "object" && typeof WebAssembly.instantiateStreaming === "function",
+    gc: typeof WebAssembly === "object" && v([0,97,115,109,1,0,0,0,1,5,1,95,1,120,0]),
+    eh_legacy: typeof WebAssembly === "object" && v([0,97,115,109,1,0,0,0,1,4,1,96,0,0,3,2,1,0,10,8,1,6,0,6,64,25,11,11]),
+    eh_exnref: typeof WebAssembly === "object" && v([0,97,115,109,1,0,0,0,1,4,1,96,0,0,3,2,1,0,10,8,1,6,0,31,64,0,11,11]),
+    jstag: typeof WebAssembly === "object" && typeof WebAssembly.JSTag !== "undefined",
+  };
+  window.probePost("composeprobe_boot", {
+    ua: navigator.userAgent, features: P.features, href: location.protocol + "//" + location.host + location.pathname,
+    heap_bytes: (performance.memory && performance.memory.usedJSHeapSize) || -1,
+    window: window.innerWidth + "x" + window.innerHeight + "@" + window.devicePixelRatio,
+  });
+  if (!P.features.webassembly || !P.features.gc) {
+    err("composeprobe_wasm_unsupported", "WasmGC not supported by this engine", { features: P.features });
+  }
+
+  if (typeof WebAssembly !== "object") return;
+
+  function xhrBuffer(url) {
+    return new Promise(function (resolve, reject) {
+      var x = new XMLHttpRequest();
+      x.open("GET", url, true);
+      x.responseType = "arraybuffer";
+      x.onload = function () {
+        if ((x.status === 200 || x.status === 0) && x.response && x.response.byteLength) resolve(x.response);
+        else reject(new Error("XHR " + url + " status " + x.status));
+      };
+      x.onerror = function () { reject(new Error("XHR network error " + url)); };
+      x.send();
+    });
+  }
+
+  // fetch() of a .wasm can fail for file:// in packaged apps: fall back to XHR.
+  var origFetch = window.fetch ? window.fetch.bind(window) : null;
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : (input && input.url) || String(input);
+    if (!/\.wasm(\?|#|$)/.test(url)) return origFetch(input, init);
+    var rec = { url: url.split("/").pop(), t_fetch: performance.now(), via: "fetch" };
+    P.wasm.push(rec);
+    var viaXhr = function (reason) {
+      rec.via = "xhr";
+      rec.fetch_error = String((reason && reason.message) || reason);
+      return xhrBuffer(url).then(function (buf) {
+        return new Response(buf, { status: 200, headers: { "Content-Type": "application/wasm" } });
+      });
+    };
+    if (!origFetch) return viaXhr("no fetch");
+    return origFetch(input, init).then(function (r) {
+      if (!r.ok && r.status !== 0) throw new Error("HTTP " + r.status);
+      return r;
+    }).catch(viaXhr);
+  };
+
+  function recFor(resp) {
+    var name = resp && resp.url ? resp.url.split("/").pop() : "?";
+    for (var i = P.wasm.length - 1; i >= 0; i--) if (P.wasm[i].url === name && P.wasm[i].t_done == null) return P.wasm[i];
+    var r = { url: name, t_fetch: performance.now(), via: "unknown" }; P.wasm.push(r); return r;
+  }
+
+  function instantiateBuffer(resp, imports, opts, rec) {
+    return resp.arrayBuffer().then(function (buf) {
+      rec.bytes = buf.byteLength;
+      rec.t_buffer = performance.now();
+      return opts !== undefined ? WebAssembly.instantiate(buf, imports, opts) : WebAssembly.instantiate(buf, imports);
+    });
+  }
+
+  function finish(rec, result) {
+    rec.t_done = performance.now();
+    rec.ms_total = Math.round((rec.t_done - rec.t_fetch) * 10) / 10;
+    return result;
+  }
+
+  function fail(rec, e) {
+    rec.error = String((e && e.message) || e);
+    err("composeprobe_wasm_failed", e, { file: rec.url, mode: rec.mode, via: rec.via, features: P.features });
+    throw e;
+  }
+
+  var origIS = WebAssembly.instantiateStreaming;
+  WebAssembly.instantiateStreaming = function (source, imports, opts) {
+    return Promise.resolve(source).then(function (resp) {
+      var rec = recFor(resp);
+      rec.mime = resp.headers ? resp.headers.get("Content-Type") : null;
+      if (!origIS) {
+        rec.mode = "buffer";
+        return instantiateBuffer(resp, imports, opts, rec).then(function (r) { return finish(rec, r); }, function (e) { fail(rec, e); });
+      }
+      var backup = null;
+      try { backup = resp.clone(); } catch (e) {}
+      rec.mode = "streaming";
+      var args = [Promise.resolve(resp), imports]; if (opts !== undefined) args.push(opts);
+      return origIS.apply(WebAssembly, args).then(function (r) { return finish(rec, r); }, function (e) {
+        rec.streaming_error = String((e && e.message) || e);
+        if (!backup) return fail(rec, e);
+        rec.mode = "buffer-fallback";
+        return instantiateBuffer(backup, imports, opts, rec).then(function (r) { return finish(rec, r); }, function (e2) { fail(rec, e2); });
+      });
+    });
+  };
+  var origCS = WebAssembly.compileStreaming;
+  if (origCS) {
+    WebAssembly.compileStreaming = function (source, opts) {
+      return Promise.resolve(source).then(function (resp) {
+        var backup = null;
+        try { backup = resp.clone(); } catch (e) {}
+        return origCS.call(WebAssembly, Promise.resolve(resp), opts).catch(function (e) {
+          if (!backup) throw e;
+          return backup.arrayBuffer().then(function (b) { return WebAssembly.compile(b, opts); });
+        });
+      });
+    };
+  }
+
+  // Tizen remote: Back (10009) exits the app.
+  document.addEventListener("keydown", function (e) {
+    if (e.keyCode === 10009) {
+      window.probePost("composeprobe_back", {});
+      try { if (window.tizen && tizen.application) tizen.application.getCurrentApplication().exit(); } catch (x) {}
+    }
+  }, true);
+
+  window.addEventListener("load", function () {
+    P.t_load = performance.now();
+    var res = [];
+    try {
+      performance.getEntriesByType("resource").forEach(function (r) {
+        if (/\.(wasm|js)$/.test(r.name)) res.push({ name: r.name.split("/").pop(), start: Math.round(r.startTime), dur: Math.round(r.duration), size: r.transferSize || r.encodedBodySize || 0 });
+      });
+    } catch (e) {}
+    P.resources = res;
+  });
+})();
+</script>
+</head>
+<body>
+<div id="probe-status">loading wasm...</div>
+<script src="composeprobe.js"></script>
+</body>
+</html>

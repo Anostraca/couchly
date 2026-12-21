@@ -29,6 +29,9 @@ kotlin {
             compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
         }
     }
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs { browser() }
+
     jvm {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
@@ -50,12 +53,14 @@ kotlin {
             implementation(libs.coil.network.ktor3)
             implementation(libs.ktor.client.core)
             // QR codes (Watch together's invite). A Java library: commonMain compiles only for the JVM and Android.
-            implementation(libs.zxing.core)
             // Crash reports (crash/SentryReports): Sentry's Java SDK, which both apps' Sentry setups build on.
-            implementation(libs.sentry.java)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
+        }
+        jvmMain.dependencies {
+            implementation(libs.zxing.core)
+            implementation(libs.sentry.java)
         }
         jvmTest.dependencies {
             // The UI tests compose screens through Compose's UI test API, on this host's Skia build.

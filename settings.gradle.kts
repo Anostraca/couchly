@@ -3,7 +3,7 @@ pluginManagement {
     repositories {
         // dev.edde746's plugins (kmp-kit, mpv-build) come only from their Maven repository, markers dev.edde746.<id>.
         exclusiveContent {
-            forRepository { maven("https://edde746.github.io/maven/") }
+            forRepository { maven("https://maven.edde746.dev/") }
             filter { includeGroupByRegex("""dev\.edde746(\..+)?""") }
         }
         google()
@@ -20,10 +20,13 @@ plugins {
 
 dependencyResolutionManagement {
     repositories {
-        // dev.edde746's libraries (kmp-kit, mpv-build) come only from their Maven repository.
+        // Tizen wasm experiment: locally rebuilt trackers, mpv-engine-core, openwatchparty with a wasmJs target.
         exclusiveContent {
-            forRepository { maven("https://edde746.github.io/maven/") }
-            filter { includeGroup("dev.edde746") }
+            forRepositories(
+                maven(System.getProperty("user.home") + "/.plezy-tizen/wt/kmp-deps/m2"),
+                maven("https://maven.edde746.dev/"),
+            )
+            filter { includeGroup("dev.edde746"); includeGroup("party.openwatch") }
         }
         google()
         mavenCentral()
