@@ -1,0 +1,18 @@
+name: plezy_tizen_platform_example
+description: Demonstrates the plezy_tizen_platform plugin on a Samsung TV.
+publish_to: none
+
+environment:
+  sdk: ">=3.12.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  plezy_tizen_platform:
+    path: ../
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

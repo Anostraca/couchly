@@ -1,0 +1,38 @@
+﻿<Project Sdk="Tizen.NET.Sdk/1.1.7">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>tizen80</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(FlutterEmbeddingPath)" />
+  </ItemGroup>
+
+  <!--
+    Tizen TV is armv7 soft-float, but package:sqlite3's build hook bundles the
+    linux-arm prebuilt, which is hard-float (needs ld-linux-armhf.so.3) and cannot
+    load there. Leave that copy out and point the native-assets manifest at the
+    OS SQLite (libsqlite3.so.0, present on every Tizen image) instead.
+    TODO(tizen-verify): drift opens the database on the TV with the system SQLite.
+  -->
+  <PropertyGroup>
+    <PlezyNativeAssetsManifest>$(MSBuildProjectDirectory)/flutter/ephemeral/res/flutter_assets/NativeAssetsManifest.json</PlezyNativeAssetsManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FlutterEphemeral Include="flutter\ephemeral\**\*" Exclude="flutter\ephemeral\lib\libsqlite3.so" />
+    <TizenTpkUserIncludeFiles Include="@(FlutterEphemeral)">
+      <TizenTpkSubDir>%(RecursiveDir)</TizenTpkSubDir>
+    </TizenTpkUserIncludeFiles>
+  </ItemGroup>
+
+  <Target Name="PlezyUseSystemSqlite" BeforeTargets="BeforeBuild" Condition="Exists('$(PlezyNativeAssetsManifest)')">
+    <PropertyGroup>
+      <_PlezyManifestText>$([System.IO.File]::ReadAllText('$(PlezyNativeAssetsManifest)'))</_PlezyManifestText>
+      <_PlezyManifestPatched>$([System.Text.RegularExpressions.Regex]::Replace('$(_PlezyManifestText)', '\["(absolute|relative)","[^"]*libsqlite3\.so"\]', '["system","libsqlite3.so.0"]'))</_PlezyManifestPatched>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(PlezyNativeAssetsManifest)" Lines="$(_PlezyManifestPatched)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+</Project>

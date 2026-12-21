@@ -7,10 +7,13 @@ import '../media/media_item.dart';
 import '../media/media_server_user_profile.dart';
 import '../media/media_source_info.dart';
 import '../utils/future_extensions.dart';
+import '../utils/platform_detector.dart';
 import '../utils/app_logger.dart';
 import '../utils/language_codes.dart';
 import '../utils/subtitle_forced_semantics.dart';
 import 'subtitle_preference.dart';
+import 'tizen/tizen_media_capabilities.dart';
+import 'tizen/tizen_playback_policy.dart';
 
 // These functions match MPV tracks to Plex tracks by properties (language,
 // codec, title, etc.) instead of list index, since the two may be ordered
@@ -941,7 +944,32 @@ class TrackSelectionService {
   /// Priority 2: Server-selected track from media info
   /// Priority 3: User profile preferences
   /// Priority 4: Default or first track
+  ///
+  /// On the Samsung TV the pick then passes the TV's audio rule: a track it
+  /// cannot take (TrueHD, DTS) yields to a compatible one of the same language.
   TrackSelectionResult<AudioTrack>? selectAudioTrack(
+    List<AudioTrack> availableTracks,
+    AudioTrack? preferredAudioTrack,
+  ) {
+    final result = _selectAudioTrack(availableTracks, preferredAudioTrack);
+    if (result == null || !PlatformDetector.isTizen()) return result;
+    final selected = availableTracks.indexOf(result.track);
+    if (selected < 0) return result;
+    final adjusted = TizenAudioRule.adjustPlayerSelection(
+      [
+        for (final t in availableTracks)
+          (codec: t.codec, language: t.language, title: t.title, displayTitle: null, channels: t.channels),
+      ],
+      selected,
+      allowUpgrade: result.priority != TrackSelectionPriority.navigation,
+      caps: TizenMediaCapabilities.current,
+    );
+    if (adjusted == selected) return result;
+    appLogger.i('Tizen audio rule: ${result.track.codec} -> ${availableTracks[adjusted].codec}');
+    return TrackSelectionResult(availableTracks[adjusted], result.priority);
+  }
+
+  TrackSelectionResult<AudioTrack>? _selectAudioTrack(
     List<AudioTrack> availableTracks,
     AudioTrack? preferredAudioTrack,
   ) {

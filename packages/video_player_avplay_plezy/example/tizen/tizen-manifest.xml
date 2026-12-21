@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- api-version must equal the TV's Tizen version: the plugin links tizen/lib/armel/<api-version>
+     and refuses to start on a mismatch (Samsung QE65S95F runs Tizen 10.0). -->
+<manifest package="eu.plezy.video_player_avplay_plezy_example" version="1.0.0" api-version="10.0" xmlns="http://tizen.org/ns/packages">
+    <profile name="tv"/>
+    <ui-application appid="eu.plezy.video_player_avplay_plezy_example" exec="Runner.dll" type="dotnet" multiple="false" nodisplay="false" taskmanage="true">
+        <label>AVPlay Plezy fork example</label>
+        <icon>ic_launcher.png</icon>
+        <metadata key="http://tizen.org/metadata/prefer_dotnet_aot" value="true"/>
+        <metadata key="http://tizen.org/metadata/prefer_nuget_cache" value="true"/>
+    </ui-application>
+    <feature name="http://tizen.org/feature/screen.size.all"/>
+    <privileges>
+        <privilege>http://tizen.org/privilege/internet</privilege>
+    </privileges>
+</manifest>

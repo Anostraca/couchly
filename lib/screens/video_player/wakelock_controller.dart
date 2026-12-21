@@ -1,6 +1,8 @@
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../services/tizen/samsung_platform_service.dart';
 import '../../utils/app_logger.dart';
+import '../../utils/platform_detector.dart';
 
 typedef WakelockPlatformToggle = Future<void> Function(bool enabled);
 
@@ -45,4 +47,7 @@ class WakelockController {
   }
 }
 
-Future<void> _togglePlatformWakelock(bool enabled) => WakelockPlus.toggle(enable: enabled);
+Future<void> _togglePlatformWakelock(bool enabled) => PlatformDetector.isTizen()
+    // Samsung TVs dim through their screen saver, not a display lock.
+    ? SamsungPlatformService.instance.setPlaybackActive(enabled)
+    : WakelockPlus.toggle(enable: enabled);

@@ -85,6 +85,9 @@ import 'settings_service.dart' show SpecialsOrdering;
 import 'subtitle_preference.dart';
 import 'track_selection_service.dart';
 import 'video_decode_capabilities.dart';
+import 'tizen/tizen_jellyfin_profile.dart';
+import 'tizen/tizen_media_capabilities.dart';
+import '../utils/platform_detector.dart';
 import '../mpv/mpv.dart';
 import '../utils/codec_utils.dart';
 

@@ -774,6 +774,20 @@ class SettingsService extends BaseSharedPreferencesService {
     values: TranscodeQualityPreset.values,
   );
 
+  /// Startup quality cap applied instead of [defaultQualityPreset] when the
+  /// server is reached over a remote or relay connection (#2064). Null =
+  /// follow [defaultQualityPreset]; on a Samsung TV null means the TV's own
+  /// remote cap (see `TizenQualityDefaults`). Read on the TV only: exported
+  /// with the other quality presets, ignored when imported elsewhere.
+  static const remoteQualityPreset = NullableEnumPref<TranscodeQualityPreset>(
+    'remote_quality_preset',
+    values: TranscodeQualityPreset.values,
+  );
+
+  /// Samsung TV: let Dolby TrueHD through to the sink instead of converting
+  /// it to E-AC3. Only for setups whose soundbar receives TrueHD from TV apps.
+  static const tizenTrueHdPassthrough = BoolPref('tizen_truehd_passthrough');
+
   /// Serve a source that already fits under the selected quality preset by
   /// direct playing the file instead of transcoding it (#2152). Off restores
   /// the pre-#2152 behavior — any non-original preset always transcodes — for
@@ -1615,6 +1629,7 @@ class SettingsService extends BaseSharedPreferencesService {
     autoRemoveWatchedDownloads,
     defaultQualityPreset,
     cellularQualityPreset,
+    remoteQualityPreset,
     musicQualityPreset,
     liveTvDefaultFavorites,
     matchRefreshRate,
@@ -1631,6 +1646,7 @@ class SettingsService extends BaseSharedPreferencesService {
   static final List<Pref<Object?>> _resetOnlyPrefs = [
     customDownloadPathType,
     mediaVersionPreferences,
+    tizenTrueHdPassthrough,
     localLastPlayedAt,
     customDownloadPath,
     mpvConfigText,

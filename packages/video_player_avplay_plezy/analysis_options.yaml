@@ -1,0 +1,10 @@
+# Vendored upstream code (flutter-tizen/plugins video_player_avplay 0.8.24);
+# analyzed with the stock Flutter rules, not Plezy's.
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - build/**
+    # Pigeon input; needs the pigeon dev dependency, which the app does not resolve.
+    - pigeons/**
+    - example/build/**
+    - example/tizen/**

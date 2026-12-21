@@ -269,6 +269,10 @@
     "defaultQualityTitle": "Default Quality",
     "cellularQualityTitle": "Default Quality on Cellular",
     "cellularQualitySameAsDefault": "Same as Default Quality",
+    "remoteQualityTitle": "Default Quality on Remote Connections",
+    "remoteQualityAutomatic": "Automatic (1080p on remote, Original on LAN)",
+    "tizenTrueHdPassthrough": "TrueHD Passthrough",
+    "tizenTrueHdPassthroughDescription": "Send Dolby TrueHD to the soundbar as is. Only if your TV and soundbar accept TrueHD from apps; otherwise it is converted to Dolby Digital Plus",
     "directPlayCoveredQuality": "Play Smaller Videos at Original Quality",
     "directPlayCoveredQualityDescription": "Direct play videos already within the quality limit instead of transcoding them",
     "videoCodecs": "Video Codecs",
@@ -2269,7 +2273,25 @@
     "decoderSoftware": "Software",
     "decoderHardware": "Hardware",
     "tunnelingActive": "Active",
-    "dvRpuFailed": "${converted} (${failures} failed)"
+    "dvRpuFailed": "${converted} (${failures} failed)",
+    "tvPlayback": "TV Playback",
+    "mode": "Mode",
+    "dynamicRange": "Range",
+    "audioOutput": "Output",
+    "fallback": "Fallback",
+    "transcodeRefused": "Server refused the transcode; playing the file as is"
+  },
+  "tizenPlayback": {
+    "container": "${from} → ${to} remux (TV can't open ${from})",
+    "videoCodec": "${from} → ${to} (TV can't decode ${from})",
+    "resolution": "${from} → ${to} (above the TV's limit)",
+    "frameRate": "${from} → ${to} (above the TV's limit)",
+    "dolbyVisionBaseLayer": "${from} → ${to} base layer (no Dolby Vision on this TV)",
+    "dolbyVisionTranscode": "${from} → ${to} transcode (no HDR10 base layer)",
+    "audioCompatTrack": "${from} → ${to} track (TV can't pass ${from})",
+    "audioTranscode": "${from} → ${to} (TV can't pass ${from})",
+    "subtitleBurnIn": "${from} subtitles burned in by the server (HDR may be lost)",
+    "burnInWarning": "These subtitles are images the TV can't draw, so the server burns them into the picture. HDR may be lost."
   },
   "externalPlayer": {
     "title": "External Player",

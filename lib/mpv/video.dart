@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 
 import 'models.dart';
 import 'player/player.dart';
+import 'player/video_hole_support.dart';
 import 'player/video_rect_support.dart';
+import 'video_hole.dart';
 
 /// Video widget for displaying player output.
 ///
@@ -137,6 +139,9 @@ class _VideoState extends State<Video> {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _updateVideoRect(context, constraints);
           });
+          // A plane under the Flutter window shows only through transparent
+          // pixels; until the first frame the black background stays.
+          if (_hasFirstFrame && widget.player is VideoHoleSupport) return const VideoHole();
           return const SizedBox.expand();
         },
       );

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 
 import '../utils/platform_detector.dart';
+import 'tizen/samsung_platform_service.dart';
 
 typedef AppExitApplication = Future<ui.AppExitResponse> Function(ui.AppExitType exitType, int exitCode);
 
@@ -18,6 +19,12 @@ class AppExitService {
   /// handle a physical back/Menu key should let the event continue instead.
   static Future<bool> requestExit({AppExitApplication? exitApplicationForTesting}) async {
     if (_tvosBuild || PlatformDetector.isAppleTV()) return false;
+
+    // Samsung TV: run the app's exit teardown, then close (a bare pop would skip it).
+    if (PlatformDetector.isTizen()) {
+      await SamsungPlatformService.instance.exitApp();
+      return true;
+    }
 
     if (Platform.isAndroid) {
       try {

@@ -352,6 +352,9 @@ extension _VideoPlayerBuildMethods on VideoPlayerScreenState {
                   },
                 ),
               ),
+              // Samsung TV: AVPlay draws no subtitles, so Flutter does.
+              if (PlatformDetector.isTizen() && player != null)
+                Positioned.fill(child: TizenSubtitleOverlay(player: player!)),
               // Netflix-style auto-play overlay (hidden in PiP mode)
               VideoPlayerPlayNextOverlay(
                 visible: _episode.showPlayNextDialog,

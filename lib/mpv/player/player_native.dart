@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../../models/audio_channel_limit.dart';
 import '../../services/settings_service.dart';
 import '../../utils/app_logger.dart';
+import '../../utils/platform_detector.dart';
 import '../models.dart';
 import 'audio_rendering_mode.dart';
 import 'player_base.dart';
@@ -81,10 +82,12 @@ class PlayerNative extends PlayerBase {
 
   /// Whether this process drives video through the Linux Wayland plane, which
   /// is `Platform.isLinux` and nothing finer — Linux has no other render path.
+  /// Tizen reports `Platform.isLinux` too but plays through AVPlay, so it is
+  /// excluded.
   ///
   /// The one place the test override is resolved, so production code and host
   /// tests agree on which path is live without reading a test-only field.
-  static bool get usesLinuxVideoPlane => debugUseLinuxVideoPlane ?? Platform.isLinux;
+  static bool get usesLinuxVideoPlane => debugUseLinuxVideoPlane ?? (Platform.isLinux && !PlatformDetector.isTizen());
 
   /// Overrides the Apple audio-output detection in host tests.
   @visibleForTesting

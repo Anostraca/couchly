@@ -1341,6 +1341,16 @@ class MultiServerManager {
         server.networkClassForUrl(client.config.baseUrl) == PlexNetworkClass.relay;
   }
 
+  /// Network class of the endpoint [serverId]'s Plex client talks to now, or
+  /// null for a server that is not Plex or not registered. Drives the
+  /// remote-connection quality default.
+  PlexNetworkClass? activeNetworkClass(ServerId serverId) {
+    final client = _clients[serverId];
+    final server = _plexServers[serverId];
+    if (client is! PlexClient || server == null) return null;
+    return server.networkClassForUrl(client.config.baseUrl);
+  }
+
   /// Re-race endpoints for every online Plex server whose active endpoint is
   /// remote or relay while the server also publishes a local connection.
   ///

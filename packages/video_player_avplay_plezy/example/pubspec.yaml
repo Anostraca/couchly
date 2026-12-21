@@ -1,0 +1,17 @@
+name: video_player_avplay_plezy_example
+description: Build check for the Plezy fork of video_player_avplay (compiles the C++ plugin for the TV).
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.1.0 <4.0.0"
+  flutter: ">=3.13.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  video_player_avplay_plezy:
+    path: ../
+
+flutter:
+  uses-material-design: true

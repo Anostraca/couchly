@@ -86,6 +86,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$companionRemote$en companionRemote = Translations$companionRemote$en.internal(_root);
 	late final Translations$videoSettings$en videoSettings = Translations$videoSettings$en.internal(_root);
 	late final Translations$performanceOverlay$en performanceOverlay = Translations$performanceOverlay$en.internal(_root);
+	late final Translations$tizenPlayback$en tizenPlayback = Translations$tizenPlayback$en.internal(_root);
 	late final Translations$externalPlayer$en externalPlayer = Translations$externalPlayer$en.internal(_root);
 	late final Translations$metadataEdit$en metadataEdit = Translations$metadataEdit$en.internal(_root);
 	late final Translations$matchScreen$en matchScreen = Translations$matchScreen$en.internal(_root);
@@ -754,6 +755,18 @@ class Translations$settings$en {
 
 	/// en: 'Same as Default Quality'
 	String get cellularQualitySameAsDefault => 'Same as Default Quality';
+
+	/// en: 'Default Quality on Remote Connections'
+	String get remoteQualityTitle => 'Default Quality on Remote Connections';
+
+	/// en: 'Automatic (1080p on remote, Original on LAN)'
+	String get remoteQualityAutomatic => 'Automatic (1080p on remote, Original on LAN)';
+
+	/// en: 'TrueHD Passthrough'
+	String get tizenTrueHdPassthrough => 'TrueHD Passthrough';
+
+	/// en: 'Send Dolby TrueHD to the soundbar as is. Only if your TV and soundbar accept TrueHD from apps; otherwise it is converted to Dolby Digital Plus'
+	String get tizenTrueHdPassthroughDescription => 'Send Dolby TrueHD to the soundbar as is. Only if your TV and soundbar accept TrueHD from apps; otherwise it is converted to Dolby Digital Plus';
 
 	/// en: 'Play Smaller Videos at Original Quality'
 	String get directPlayCoveredQuality => 'Play Smaller Videos at Original Quality';
@@ -5369,6 +5382,63 @@ class Translations$performanceOverlay$en {
 
 	/// en: '${converted} (${failures} failed)'
 	String dvRpuFailed({required Object converted, required Object failures}) => '${converted} (${failures} failed)';
+
+	/// en: 'TV Playback'
+	String get tvPlayback => 'TV Playback';
+
+	/// en: 'Mode'
+	String get mode => 'Mode';
+
+	/// en: 'Range'
+	String get dynamicRange => 'Range';
+
+	/// en: 'Output'
+	String get audioOutput => 'Output';
+
+	/// en: 'Fallback'
+	String get fallback => 'Fallback';
+
+	/// en: 'Server refused the transcode; playing the file as is'
+	String get transcodeRefused => 'Server refused the transcode; playing the file as is';
+}
+
+// Path: tizenPlayback
+class Translations$tizenPlayback$en {
+	Translations$tizenPlayback$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: '${from} → ${to} remux (TV can't open ${from})'
+	String container({required Object from, required Object to}) => '${from} → ${to} remux (TV can\'t open ${from})';
+
+	/// en: '${from} → ${to} (TV can't decode ${from})'
+	String videoCodec({required Object from, required Object to}) => '${from} → ${to} (TV can\'t decode ${from})';
+
+	/// en: '${from} → ${to} (above the TV's limit)'
+	String resolution({required Object from, required Object to}) => '${from} → ${to} (above the TV\'s limit)';
+
+	/// en: '${from} → ${to} (above the TV's limit)'
+	String frameRate({required Object from, required Object to}) => '${from} → ${to} (above the TV\'s limit)';
+
+	/// en: '${from} → ${to} base layer (no Dolby Vision on this TV)'
+	String dolbyVisionBaseLayer({required Object from, required Object to}) => '${from} → ${to} base layer (no Dolby Vision on this TV)';
+
+	/// en: '${from} → ${to} transcode (no HDR10 base layer)'
+	String dolbyVisionTranscode({required Object from, required Object to}) => '${from} → ${to} transcode (no HDR10 base layer)';
+
+	/// en: '${from} → ${to} track (TV can't pass ${from})'
+	String audioCompatTrack({required Object from, required Object to}) => '${from} → ${to} track (TV can\'t pass ${from})';
+
+	/// en: '${from} → ${to} (TV can't pass ${from})'
+	String audioTranscode({required Object from, required Object to}) => '${from} → ${to} (TV can\'t pass ${from})';
+
+	/// en: '${from} subtitles burned in by the server (HDR may be lost)'
+	String subtitleBurnIn({required Object from}) => '${from} subtitles burned in by the server (HDR may be lost)';
+
+	/// en: 'These subtitles are images the TV can't draw, so the server burns them into the picture. HDR may be lost.'
+	String get burnInWarning => 'These subtitles are images the TV can\'t draw, so the server burns them into the picture. HDR may be lost.';
 }
 
 // Path: externalPlayer
@@ -8369,6 +8439,10 @@ extension on Translations {
 			'settings.defaultQualityTitle' => 'Default Quality',
 			'settings.cellularQualityTitle' => 'Default Quality on Cellular',
 			'settings.cellularQualitySameAsDefault' => 'Same as Default Quality',
+			'settings.remoteQualityTitle' => 'Default Quality on Remote Connections',
+			'settings.remoteQualityAutomatic' => 'Automatic (1080p on remote, Original on LAN)',
+			'settings.tizenTrueHdPassthrough' => 'TrueHD Passthrough',
+			'settings.tizenTrueHdPassthroughDescription' => 'Send Dolby TrueHD to the soundbar as is. Only if your TV and soundbar accept TrueHD from apps; otherwise it is converted to Dolby Digital Plus',
 			'settings.directPlayCoveredQuality' => 'Play Smaller Videos at Original Quality',
 			'settings.directPlayCoveredQualityDescription' => 'Direct play videos already within the quality limit instead of transcoding them',
 			'settings.videoCodecs' => 'Video Codecs',
@@ -8630,12 +8704,12 @@ extension on Translations {
 			'themeEditor.colors' => 'Colors',
 			'themeEditor.preview' => 'Preview',
 			'themeEditor.slots.bg' => 'Background',
+			_ => null,
+		} ?? switch (path) {
 			'themeEditor.slots.surface' => 'Surface',
 			'themeEditor.slots.outline' => 'Outline',
 			'themeEditor.slots.text' => 'Text',
 			'themeEditor.slots.textMuted' => 'Secondary text',
-			_ => null,
-		} ?? switch (path) {
 			'themeEditor.slots.accent' => 'Accent',
 			'themeEditor.opacity' => 'Opacity',
 			'themeEditor.hexHint' => '#RRGGBB or #AARRGGBB',
@@ -9144,12 +9218,12 @@ extension on Translations {
 			'profiles.sourceProfileMissingParentAccount' => 'Source profile is missing its parent account.',
 			'profiles.failedToLoadHomeUsers' => 'Could not load your Plex Home users. Check your connection and try again.',
 			'profiles.failedToVerifyPin' => 'Failed to verify PIN.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.newProfile' => 'New profile',
 			'profiles.profileNameHint' => 'e.g. Guests, Kids, Family Room',
 			'profiles.pinProtectionOptional' => 'PIN protection (optional)',
 			'profiles.pinExplain' => '4-digit PIN required to switch profiles.',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.continueButton' => 'Continue',
 			'profiles.pinsDontMatch' => 'PINs don\'t match',
 			'profiles.tokenIdentityMismatch' => 'The Plex profile token resolved to an unexpected server',
@@ -9658,12 +9732,12 @@ extension on Translations {
 			'liveTv.recordingsCount' => ({required Object count}) => '${count} scheduled',
 			'liveTv.editRule' => 'Edit rule',
 			'liveTv.editRuleAction' => 'Edit',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.recordingRuleUpdated' => 'Recording rule updated',
 			'liveTv.guideReloadRequested' => 'Guide refresh requested',
 			'liveTv.guideReloadFailed' => 'Couldn\'t refresh the guide',
 			'liveTv.rulesProcessRequested' => 'Rule re-evaluation requested',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.rulesProcessFailed' => 'Couldn\'t re-evaluate recording rules',
 			'liveTv.recordShow' => 'Record show',
 			'liveTv.recordSettings.startEarly' => 'Start early (seconds)',
@@ -10172,12 +10246,12 @@ extension on Translations {
 			'performanceOverlay.minLuma' => 'Min Luma',
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.cacheUsed' => 'Cache Used',
 			'performanceOverlay.cacheLimit' => 'Cache Limit',
 			'performanceOverlay.speed' => 'Speed',
 			'performanceOverlay.player' => 'Player',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.playMethod' => 'Play Method',
 			'performanceOverlay.memory' => 'Memory',
 			'performanceOverlay.uiFps' => 'UI FPS',
@@ -10191,6 +10265,22 @@ extension on Translations {
 			'performanceOverlay.decoderHardware' => 'Hardware',
 			'performanceOverlay.tunnelingActive' => 'Active',
 			'performanceOverlay.dvRpuFailed' => ({required Object converted, required Object failures}) => '${converted} (${failures} failed)',
+			'performanceOverlay.tvPlayback' => 'TV Playback',
+			'performanceOverlay.mode' => 'Mode',
+			'performanceOverlay.dynamicRange' => 'Range',
+			'performanceOverlay.audioOutput' => 'Output',
+			'performanceOverlay.fallback' => 'Fallback',
+			'performanceOverlay.transcodeRefused' => 'Server refused the transcode; playing the file as is',
+			'tizenPlayback.container' => ({required Object from, required Object to}) => '${from} → ${to} remux (TV can\'t open ${from})',
+			'tizenPlayback.videoCodec' => ({required Object from, required Object to}) => '${from} → ${to} (TV can\'t decode ${from})',
+			'tizenPlayback.resolution' => ({required Object from, required Object to}) => '${from} → ${to} (above the TV\'s limit)',
+			'tizenPlayback.frameRate' => ({required Object from, required Object to}) => '${from} → ${to} (above the TV\'s limit)',
+			'tizenPlayback.dolbyVisionBaseLayer' => ({required Object from, required Object to}) => '${from} → ${to} base layer (no Dolby Vision on this TV)',
+			'tizenPlayback.dolbyVisionTranscode' => ({required Object from, required Object to}) => '${from} → ${to} transcode (no HDR10 base layer)',
+			'tizenPlayback.audioCompatTrack' => ({required Object from, required Object to}) => '${from} → ${to} track (TV can\'t pass ${from})',
+			'tizenPlayback.audioTranscode' => ({required Object from, required Object to}) => '${from} → ${to} (TV can\'t pass ${from})',
+			'tizenPlayback.subtitleBurnIn' => ({required Object from}) => '${from} subtitles burned in by the server (HDR may be lost)',
+			'tizenPlayback.burnInWarning' => 'These subtitles are images the TV can\'t draw, so the server burns them into the picture. HDR may be lost.',
 			'externalPlayer.title' => 'External Player',
 			'externalPlayer.useExternalPlayer' => 'Use External Player',
 			'externalPlayer.useExternalPlayerDescription' => 'Open videos in another app',

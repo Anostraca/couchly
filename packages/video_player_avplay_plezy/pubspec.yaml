@@ -1,0 +1,31 @@
+name: video_player_avplay_plezy
+description: Plezy fork of video_player_avplay 0.8.24 (Samsung AVPlay/PlusPlayer on the Tizen TV video plane).
+homepage: https://github.com/flutter-tizen/plugins
+repository: https://github.com/flutter-tizen/plugins/tree/main/packages/video_player_avplay
+version: 0.8.24+plezy.1
+publish_to: none
+
+environment:
+  sdk: ">=3.1.0 <4.0.0"
+  flutter: ">=3.13.0"
+
+flutter:
+  plugin:
+    platforms:
+      tizen:
+        pluginClass: VideoPlayerTizenPlugin
+        fileName: video_player_tizen_plugin.h
+
+dependencies:
+  device_info_plus_tizen: ^1.2.0
+  flutter:
+    sdk: flutter
+  flutter_tizen: ^0.2.4
+  html: ^0.15.0
+  plugin_platform_interface: ^2.1.0
+  tizen_window_manager: ^0.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  pigeon: ^25.3.1

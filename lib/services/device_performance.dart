@@ -44,6 +44,16 @@ class DevicePerformance {
       _singleton.getInstance(() => DevicePerformance._().._override = override, (instance) => instance._detect());
 
   Future<void> _detect() async {
+    if (PlatformDetector.isTizen()) {
+      // Samsung Tizen TVs run the app as a 32-bit armv7 process next to 4K
+      // video decode, the same profile the Android 32-bit rule reduces:
+      // smaller image cache, no blur/backdrop effects, capped Skia cache.
+      // TODO(tizen-verify): check memory headroom and effect cost on the S95F.
+      _is64Bit = false;
+      _autoReduced = true;
+      _capSkiaResourceCache();
+      return;
+    }
     if (!Platform.isAndroid) return; // tvOS/iOS/desktop: always full tier
     try {
       final result = await deviceChannel.invokeMapMethod<dynamic, dynamic>('getPerformanceSignals');

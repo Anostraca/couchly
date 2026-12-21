@@ -44,6 +44,9 @@ dependencies:
   rate_limiter: ^1.0.0
   wakelock_plus:
     path: packages/wakelock_plus
+  # Samsung Tizen TV: remote keys, screen saver, app control, device info.
+  plezy_tizen_platform:
+    path: packages/plezy_tizen_platform
   path_provider: ^2.1.0
   path: ^1.9.0
   universal_gamepad: ^1.5.7
@@ -55,6 +58,10 @@ dependencies:
     # Vendored 3.1.0: fixes upstream's duplicate MethodChannel result.
     path: packages/saf_util
   saf_stream: ^3.1.0
+  # Samsung Tizen TV video backend (AVPlay on the video plane), vendored fork of
+  # video_player_avplay 0.8.24. Tizen-only plugin; pure Dart elsewhere.
+  video_player_avplay_plezy:
+    path: packages/video_player_avplay_plezy
   material_symbols_icons: ^4.2951.0
   web_socket_channel: ^3.0.1
   # 1.2.1: Windows IPC no longer blocks the UI isolate while Discord stalls (#2518).
@@ -100,6 +107,16 @@ dependencies:
   openwatchparty: ^1.1.0
   # The connector passed to openwatchparty, which logs relay connect failures.
   web_socket: ^1.0.1
+  # Samsung Tizen TV port: federated Tizen implementations, inert on other
+  # platforms. wakelock 2.0.0 and package_info 1.1.2 match the locked platform
+  # interfaces (1.4.0 / 3.2.1); newer releases need newer interfaces.
+  shared_preferences_tizen: ^2.3.5
+  path_provider_tizen: ^2.3.3
+  url_launcher_tizen: ^2.1.9
+  connectivity_plus_tizen: ^1.3.3
+  device_info_plus_tizen: ^1.4.3
+  wakelock_plus_tizen: 2.0.0
+  package_info_plus_tizen: 1.1.2
 
 dev_dependencies:
   archive: ^4.0.9

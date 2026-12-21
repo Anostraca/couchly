@@ -901,6 +901,20 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
       'AllowVideoStreamCopy': ?allowVideoStreamCopy,
       'AllowAudioStreamCopy': ?allowAudioStreamCopy,
     };
+    // Samsung TV: a profile generated from what AVPlay takes. Spread after the
+    // default entry below, so it replaces it; null (no-op) elsewhere.
+    final tizenProfileOverride = PlatformDetector.isTizen()
+        ? <String, Object?>{
+            'DeviceProfile': TizenJellyfinProfile.deviceProfile(
+              TizenMediaCapabilities.current,
+              maxStreamingBitrate: maxStreamingBitrate,
+              allowAv1Output: dialect.rotatesDisabledTranscodeCodecs,
+              includeMatroska: !isLiveTv || !dialect.requiresMpegTsForLiveTv,
+              audioProfile: audioProfile,
+              burnSubtitles: burnSubtitles,
+            ),
+          }
+        : null;
     final response = await _http.post(
       '/Items/${_segment(itemId)}/PlaybackInfo',
       queryParameters: {
@@ -1032,6 +1046,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
             ],
           ],
         },
+        ...?tizenProfileOverride,
       },
     );
     throwIfHttpError(response);

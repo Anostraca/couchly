@@ -72,7 +72,8 @@ class PlaybackSettingsScreen extends StatelessWidget {
               children: [
                 if (Platform.isAndroid) _playerBackendSelector(),
                 if (PlatformDetector.supportsExternalPlayers()) _externalPlayerTile(),
-                if (!exoActive) _mpvConfigTile(),
+                // No mpv on Tizen (AVPlay backend).
+                if (!exoActive && !PlatformDetector.isTizen()) _mpvConfigTile(),
                 _hardwareDecodingTile(),
                 if (exoActive) _playbackBufferTile(),
                 if (exoActive) _tunneledPlaybackTile(),
@@ -104,6 +105,7 @@ class PlaybackSettingsScreen extends StatelessWidget {
               title: t.settings.audio,
               children: [
                 if (PlatformDetector.supportsAudioPassthrough()) _audioPassthroughTile(),
+                if (PlatformDetector.isTizen()) _tizenTrueHdPassthroughTile(),
                 _audioChannelLimitTile(exoActive: exoActive),
                 // Only a stereo fold mixes the center away; any fold can clip.
                 if (channelLimit == AudioChannelLimit.stereo) _downmixCenterBoostTile(),
@@ -122,7 +124,9 @@ class PlaybackSettingsScreen extends StatelessWidget {
                 // TODO: "Remote streaming quality" selector (#2064) goes here,
                 // mirroring cellularQualityPreset's nullable "same as default"
                 // pattern; needs local/remote connection detection in the
-                // failover client.
+                // failover client. Shown on the Samsung TV only for now, where
+                // an unset value means the TV's own remote cap.
+                if (PlatformDetector.isTizen()) _remoteQualityTile(),
                 _directPlayCoveredQualityTile(),
                 // Desktop has no hardware-decode probe, so this is where a
                 // machine too weak for a codec says so (#2443).
@@ -201,11 +205,12 @@ class PlaybackSettingsScreen extends StatelessWidget {
         icon: Symbols.speed_rounded,
         title: t.settings.scopePlaybackSpeed,
       ),
-      _playerScopeTile(
-        pref: SettingsService.shaderPresetScope,
-        icon: Symbols.auto_fix_high_rounded,
-        title: t.settings.scopeShaderPreset,
-      ),
+      if (!PlatformDetector.isTizen())
+        _playerScopeTile(
+          pref: SettingsService.shaderPresetScope,
+          icon: Symbols.auto_fix_high_rounded,
+          title: t.settings.scopeShaderPreset,
+        ),
       _playerScopeTile(
         pref: SettingsService.boxFitScope,
         icon: Symbols.aspect_ratio_rounded,
@@ -697,6 +702,26 @@ class PlaybackSettingsScreen extends StatelessWidget {
         (p) => DialogOption<TranscodeQualityPreset?>(value: p, title: qualityPresetLabel(p)),
       ),
     ],
+  );
+
+  Widget _remoteQualityTile() => SettingSelectionTile<TranscodeQualityPreset?>(
+    pref: SettingsService.remoteQualityPreset,
+    icon: Symbols.public_rounded,
+    title: t.settings.remoteQualityTitle,
+    subtitleBuilder: (p) => p == null ? t.settings.remoteQualityAutomatic : qualityPresetLabel(p),
+    options: [
+      DialogOption<TranscodeQualityPreset?>(value: null, title: t.settings.remoteQualityAutomatic),
+      ...TranscodeQualityPreset.displayOrder.map(
+        (p) => DialogOption<TranscodeQualityPreset?>(value: p, title: qualityPresetLabel(p)),
+      ),
+    ],
+  );
+
+  Widget _tizenTrueHdPassthroughTile() => SettingSwitchTile(
+    pref: SettingsService.tizenTrueHdPassthrough,
+    icon: Symbols.surround_sound_rounded,
+    title: t.settings.tizenTrueHdPassthrough,
+    subtitle: t.settings.tizenTrueHdPassthroughDescription,
   );
 
   // Plex-only effect: MediaBrowser servers make the equivalent

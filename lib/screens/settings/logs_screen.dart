@@ -27,6 +27,7 @@ import '../../utils/app_version.dart';
 import '../../utils/formatters.dart';
 import '../../utils/platform_detector.dart';
 import '../../utils/snackbar_helper.dart';
+import '../../utils/tizen_device_info.dart';
 import '../../widgets/desktop_app_bar.dart';
 import '../../widgets/system_bottom_inset.dart';
 
@@ -165,6 +166,10 @@ class _LogsScreenState extends State<LogsScreen> with MountedSetStateMixin {
       final info = await deviceInfo.macOsInfo;
       buffer.writeln('macOS ${info.osRelease}');
       buffer.writeln(info.model);
+    } else if (PlatformDetector.isTizen()) {
+      final info = await TizenDeviceInfo.read();
+      buffer.writeln('Tizen ${info.platformVersion ?? 'unknown'}');
+      buffer.writeln(info.model ?? 'Samsung TV');
     } else if (Platform.isLinux) {
       final info = await deviceInfo.linuxInfo;
       buffer.writeln('Linux ${info.versionId ?? info.id}');

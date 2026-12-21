@@ -36,6 +36,7 @@ import '../utils/session_identifier.dart';
 import '../database/app_database.dart';
 import '../media/media_version.dart';
 import '../models/transcode_quality_preset.dart';
+import '../services/tizen/tizen_quality_defaults.dart';
 import '../media/media_source_info.dart';
 import '../media/media_part_timeline.dart';
 import '../media/stepped_seek.dart';
@@ -121,6 +122,7 @@ import 'video_player/tv_background_suspend_state.dart';
 import 'video_player/visual_effects_controller.dart';
 import 'video_player/widgets/player_prompt_overlays.dart';
 import '../widgets/overlay_sheet.dart';
+import '../widgets/tizen_subtitle_overlay.dart';
 import '../widgets/video_controls/player_chrome_controller.dart';
 import '../widgets/video_controls/video_controls.dart';
 import '../widgets/video_controls/widgets/player_toast_indicator.dart';
@@ -1083,6 +1085,15 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
     return context.read<MultiServerProvider>().serverManager.getClient(ServerId(id));
   }
 
+  /// Whether this item's server is reached over a remote or relay endpoint
+  /// (Plex only; other backends report false).
+  bool _isOnRemoteConnection(BuildContext context) {
+    final id = _currentMetadata.serverId;
+    if (id == null) return false;
+    final manager = context.read<MultiServerProvider>().serverManager;
+    return TizenQualityDefaults.isRemote(manager.activeNetworkClass(ServerId(id)));
+  }
+
   MediaServerClient? _getOnlineMediaServerClient(BuildContext context) {
     final id = _currentMetadata.serverId;
     if (id == null) return null;
@@ -1808,6 +1819,11 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
               onCellularOnly: context.read<OfflineModeProvider>().isCellularOnly,
               cellularDefault: settingsService.read(SettingsService.cellularQualityPreset),
               generalDefault: settingsService.read(SettingsService.defaultQualityPreset),
+              onRemoteConnection: _isOnRemoteConnection(context),
+              remoteDefault: TizenQualityDefaults.remoteDefault(
+                saved: settingsService.read(SettingsService.remoteQualityPreset),
+                generalDefault: settingsService.read(SettingsService.defaultQualityPreset),
+              ),
             );
         final playbackResolver = PlaybackSourceResolver(
           serverManager: context.read<MultiServerProvider>().serverManager,
@@ -1854,6 +1870,11 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
               onCellularOnly: context.read<OfflineModeProvider>().isCellularOnly,
               cellularDefault: settingsService.read(SettingsService.cellularQualityPreset),
               generalDefault: settingsService.read(SettingsService.defaultQualityPreset),
+              onRemoteConnection: _isOnRemoteConnection(context),
+              remoteDefault: TizenQualityDefaults.remoteDefault(
+                saved: settingsService.read(SettingsService.remoteQualityPreset),
+                generalDefault: settingsService.read(SettingsService.defaultQualityPreset),
+              ),
             );
       }
 

@@ -5,6 +5,9 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../../i18n/strings.g.dart';
 import '../../../../mpv/mpv.dart';
+import '../../../../services/tizen/tizen_playback_report.dart';
+import '../../../../services/tizen/tizen_reason_labels.dart';
+import '../../../../utils/platform_detector.dart';
 import '../../../../widgets/app_icon.dart';
 import 'performance_stats.dart';
 import 'performance_stats_service.dart';
@@ -73,7 +76,10 @@ class _PlayerPerformanceOverlayState extends State<PlayerPerformanceOverlay> {
   Widget build(BuildContext context) {
     final isMpv = _stats.playerType == 'mpv';
 
+    final tizenSummary = PlatformDetector.isTizen() ? TizenPlaybackReport.instance.current.value : null;
     final sections = <Widget>[
+      // Samsung TV: what the server and the TV decided, and why.
+      if (tizenSummary != null) _buildTizenSection(tizenSummary),
       _buildSection(Symbols.videocam_rounded, t.fileInfo.video, [
         _metric(t.fileInfo.codec, _stats.videoCodec ?? t.common.notAvailable),
         _metric(t.fileInfo.resolution, _stats.resolution),
@@ -172,6 +178,20 @@ class _PlayerPerformanceOverlayState extends State<PlayerPerformanceOverlay> {
         );
       },
     );
+  }
+
+  Widget _buildTizenSection(TizenPlaybackSummary summary) {
+    final o = t.performanceOverlay;
+    return _buildSection(Symbols.tv_rounded, o.tvPlayback, [
+      _metric(o.mode, tizenModeLabel(summary.mode)),
+      if (summary.videoCodec != null) _metric(t.fileInfo.video, summary.videoCodec!),
+      if (summary.dynamicRange != null) _metric(o.dynamicRange, summary.dynamicRange!),
+      if (summary.audioLabel != null) _metric(t.fileInfo.audio, summary.audioLabel!),
+      if (summary.audioOutputLabel != null && summary.audioOutputLabel != summary.audioLabel)
+        _metric(o.audioOutput, summary.audioOutputLabel!),
+      for (final reason in summary.reasons) _metric(o.fallback, tizenReasonLabel(reason)),
+      if (summary.transcodeRefused) _metric(o.fallback, o.transcodeRefused),
+    ]);
   }
 
   Widget _buildSection(IconData icon, String title, List<_Metric> metrics) {

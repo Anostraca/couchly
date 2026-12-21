@@ -1,0 +1,63 @@
+# Samsung Tizen TV package (manual). UNTESTED: written for the Tizen port, not yet run on
+# GitHub. The TPK is signed with a throwaway author certificate because flutter-tizen
+# refuses to build without a profile; a retail TV only accepts the developer's own
+# Samsung certificate, so re-sign it (scripts/tizen/build.sh --sign <profile>) to install.
+name: Tizen
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_TIZEN_VERSION: 3.47.1-tizen.1.1.2
+  TIZEN_SDK_INSTALLER: web-cli_Tizen_SDK_10.0_ubuntu-64.bin
+  TIZEN_SDK: ${{ github.workspace }}/../tizen-sdk
+
+jobs:
+  tpk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install .NET 8
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install flutter-tizen
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_TIZEN_VERSION" https://github.com/flutter-tizen/flutter-tizen.git "$RUNNER_TEMP/flutter-tizen"
+          echo "$RUNNER_TEMP/flutter-tizen/bin" >> "$GITHUB_PATH"
+
+      - name: Install Tizen SDK 10 CLI
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends libncurses6 libpython3-dev zip unzip
+          curl -fL --retry 3 -o "$RUNNER_TEMP/$TIZEN_SDK_INSTALLER" "https://download.tizen.org/sdk/Installer/tizen-sdk_10.0/$TIZEN_SDK_INSTALLER"
+          chmod +x "$RUNNER_TEMP/$TIZEN_SDK_INSTALLER"
+          "$RUNNER_TEMP/$TIZEN_SDK_INSTALLER" --accept-license "$TIZEN_SDK"
+          "$TIZEN_SDK/package-manager/package-manager-cli.bin" install --accept-license \
+            NativeToolchain-Gcc-9.2 TIZEN-10.0-NativeAppDevelopment-CLI cert-add-on
+          echo "$TIZEN_SDK/tools" >> "$GITHUB_PATH"
+          echo "$TIZEN_SDK/tools/ide/bin" >> "$GITHUB_PATH"
+
+      - name: Create a throwaway signing profile
+        run: |
+          pass="$(openssl rand -hex 16)"
+          echo "::add-mask::$pass"
+          tizen certificate -a ci -p "$pass" -f ci-author -- "$RUNNER_TEMP/certs"
+          tizen security-profiles add -n ci -a "$RUNNER_TEMP/certs/ci-author.p12" -p "$pass"
+
+      - name: Build TPK
+        run: |
+          flutter-tizen doctor -v
+          flutter-tizen pub get
+          scripts/tizen/build.sh --release --sign ci
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: plezy-tizen-tpk
+          path: build/tizen/tpk/*.tpk
+          if-no-files-found: error

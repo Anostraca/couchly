@@ -37,6 +37,7 @@ import '../utils/active_client_scope.dart';
 import '../utils/codec_utils.dart';
 import '../utils/connectivity_link_type.dart';
 import '../utils/global_key_utils.dart';
+import '../utils/platform_detector.dart';
 import '../utils/error_message_utils.dart';
 import '../utils/storage_failure.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -240,7 +241,8 @@ class DownloadManagerService {
   int _consecutiveQueueFailures = 0;
   static const _maxConsecutiveFailures = 3;
 
-  static bool get platformDownloadsSupported => downloadsSupportedFor(tvosBuild: _tvosBuild);
+  static bool get platformDownloadsSupported =>
+      downloadsSupportedFor(tvosBuild: _tvosBuild) && !PlatformDetector.isTizen();
 
   @visibleForTesting
   static bool downloadsSupportedFor({required bool tvosBuild}) => !tvosBuild;

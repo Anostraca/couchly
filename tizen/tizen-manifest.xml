@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Samsung Tizen TV runner. api-version 10.0 targets Tizen 10 TVs (S95F): the
+  vendored video_player_avplay packages its player library per api-version, and
+  flutter-tizen picks the matching rootstrap. Keep version in sync with
+  pubspec.yaml (scripts/tizen/build.sh checks it).
+-->
+<manifest package="com.edde746.plezy" version="2.26.0" api-version="10.0" xmlns="http://tizen.org/ns/packages">
+    <profile name="tv"/>
+    <ui-application appid="com.edde746.plezy" exec="Runner.dll" type="dotnet" multiple="false" nodisplay="false" taskmanage="true">
+        <label>Plezy</label>
+        <icon>ic_launcher.png</icon>
+        <metadata key="http://tizen.org/metadata/prefer_dotnet_aot" value="true"/>
+        <metadata key="http://tizen.org/metadata/prefer_nuget_cache" value="true"/>
+        <!-- plezy:// deep links (handled by the Samsung platform service). -->
+        <app-control>
+            <operation name="http://tizen.org/appcontrol/operation/view"/>
+            <uri name="plezy"/>
+        </app-control>
+    </ui-application>
+    <feature name="http://tizen.org/feature/screen.size.all"/>
+    <privileges>
+        <!-- Plex/Jellyfin APIs, artwork and streams. -->
+        <privilege>http://tizen.org/privilege/internet</privilege>
+        <!-- connectivity_plus_tizen. -->
+        <privilege>http://tizen.org/privilege/network.get</privilege>
+        <!-- url_launcher_tizen (opens links through app control). -->
+        <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
+        <!-- Keep the screen on during playback (wakelock). -->
+        <privilege>http://tizen.org/privilege/display</privilege>
+    </privileges>
+</manifest>

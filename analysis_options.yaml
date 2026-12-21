@@ -13,6 +13,8 @@ analyzer:
     - linux/**
     # Nested git worktrees (other branches' full checkouts), when present.
     - worktrees/**
+    # Tizen spike apps: separate packages with their own dependencies.
+    - spikes/**
 
 linter:
   rules:

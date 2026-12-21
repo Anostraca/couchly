@@ -1,0 +1,5 @@
+# Native plugin build output (flutter-tizen builds the C++ plugin in place).
+tizen/Debug/
+tizen/Release/
+.dart_tool/
+example/pubspec.lock

@@ -91,11 +91,19 @@ class TvDetectionService {
 
   static const bool _tvosBuild = bool.fromEnvironment('TVOS_BUILD');
 
+  /// Samsung Tizen TV build (flutter-tizen with `--dart-define=TIZEN_BUILD=true`).
+  /// flutter-tizen reports `Platform.isLinux == true`, so code must check this
+  /// before any Linux branch.
+  static const bool tizenBuild = bool.fromEnvironment('TIZEN_BUILD');
+
   Future<void> _detect(bool forceTv) async {
     if (_initialized) return;
 
     final deviceInfo = DeviceInfoPlugin();
-    if (Platform.isAndroid) {
+    if (tizenBuild) {
+      _detected = true;
+      _detectionReasons = const ['tizen_build'];
+    } else if (Platform.isAndroid) {
       final nativeDetection = await _getNativeAndroidTvDetection();
       final detection =
           nativeDetection ?? detectAndroidTvFromSystemFeatures((await deviceInfo.androidInfo).systemFeatures);
@@ -188,6 +196,16 @@ class TvDetectionService {
   /// Synchronous Apple TV check (returns false if not initialized or not tvOS).
   static bool isAppleTVSync() => _debugAppleTVOverride ?? (_tvosBuild || _singleton.instance?._isAppleTV == true);
 
+  /// Synchronous Samsung Tizen TV check; known at compile time.
+  static bool isTizenSync() => _debugTizenOverride ?? tizenBuild;
+
+  static bool? _debugTizenOverride;
+
+  @visibleForTesting
+  static void debugSetTizenOverride(bool? value) {
+    _debugTizenOverride = value;
+  }
+
   /// Synchronous Android Automotive OS check (false before initialization).
   static bool isAutomotiveSync() => _debugAutomotiveOverride ?? _singleton.instance?._isAutomotive ?? false;
 
@@ -229,6 +247,16 @@ class PlatformDetector {
   static bool isAppleTV() {
     return TvDetectionService.isAppleTVSync();
   }
+
+  /// True on a Samsung Tizen TV. Check it before `Platform.isLinux`, which is
+  /// also true there.
+  static bool isTizen() {
+    return TvDetectionService.isTizenSync();
+  }
+
+  /// Whether offline downloads are offered. Apple TV has no user-accessible
+  /// storage; the Tizen TV port drops downloads (no background downloader).
+  static bool supportsDownloads() => !isAppleTV() && !isTizen();
 
   /// True on Android Automotive OS head units.
   static bool isAutomotive() {
@@ -281,7 +309,7 @@ class PlatformDetector {
   /// BuildContext. Use for OS-level capability checks (window state, native
   /// keyboard, etc.); use [isDesktop] for layout decisions.
   static bool isDesktopOS() {
-    return _debugIsDesktopOSOverride ?? (Platform.isWindows || Platform.isMacOS || Platform.isLinux);
+    return _debugIsDesktopOSOverride ?? (!isTizen() && (Platform.isWindows || Platform.isMacOS || Platform.isLinux));
   }
 
   static bool? _debugIsDesktopOSOverride;
@@ -317,6 +345,7 @@ class PlatformDetector {
   }
 
   static bool supportsExternalPlayers() {
+    if (isTizen()) return false;
     return Platform.isAndroid || Platform.isIOS || Platform.isMacOS || Platform.isLinux || Platform.isWindows;
   }
 
@@ -337,7 +366,7 @@ class PlatformDetector {
     return Platform.isIOS ||
         Platform.isMacOS ||
         Platform.isWindows ||
-        Platform.isLinux ||
+        (Platform.isLinux && !isTizen()) ||
         (Platform.isAndroid && isTV());
   }
 

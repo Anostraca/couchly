@@ -47,6 +47,7 @@ import 'widgets/agent_control_scope.dart';
 import 'widgets/settings_builder.dart';
 import 'utils/iphone_duo.dart';
 import 'utils/platform_detector.dart';
+import 'services/tizen/samsung_platform_service.dart';
 import 'utils/pointer_scroll_axis.dart';
 import 'services/apple_tv_remote_touch_service.dart';
 import 'services/discord_rpc_service.dart';
@@ -98,6 +99,7 @@ import 'widgets/app_icon.dart';
 import 'widgets/app_system_ui_style.dart';
 import 'focus/input_mode_tracker.dart';
 import 'focus/key_event_utils.dart';
+import 'focus/tizen_remote_keys.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'utils/navigation_transitions.dart';
 import 'utils/log_redaction_manager.dart';
@@ -151,6 +153,7 @@ void _registerTvosPlatformPlugins() {
 
 void main() {
   final binding = PlezyWidgetsBinding.ensureInitialized();
+  if (PlatformDetector.isTizen()) TizenRemoteKeys.install();
   if (agentControlEnabled) AgentControlService.instance.register();
   AndroidExitDiagnostics.markStartupPhase(AndroidStartupPhase.dartMain);
   // Keep the accessibility tree available to Maestro and other UI automation
@@ -279,7 +282,8 @@ Future<_StartupDependencies> _initializeApplication() async {
   final settings = await _gatePhase(StartupPhase.preferences, SettingsService.getInstance);
   setLoggerLevel(settings.read(SettingsService.enableDebugLogging));
 
-  if (_enableSentry) {
+  // Tizen: sentry_flutter's Linux native integration is not built for the TV.
+  if (_enableSentry && !PlatformDetector.isTizen()) {
     // Crash reporting is observability: it must never veto the launch it
     // exists to report on. `Sentry.init` runs its integrations eagerly, so an
     // integration throwing used to fail the gate before any Plezy code ran.
@@ -1056,7 +1060,8 @@ void _startNonessentialInitialization(SettingsService settings) {
   });
 
   bestEffort('Gamepad', () {
-    GamepadService.instance.start();
+    // universal_gamepad has no Tizen implementation; the remote arrives as keys.
+    if (!PlatformDetector.isTizen()) GamepadService.instance.start();
     if (PlatformDetector.isAppleTV()) AppleTvRemoteTouchService.instance.start();
   });
 
@@ -1428,6 +1433,8 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
 
     // The first read registers the link channel handler.
     DeepLinkService.instance.host = const _RootDeepLinkProfileHost();
+    // Remote keys, screen saver, Exit key and app-control launches on Samsung TVs.
+    if (PlatformDetector.isTizen()) unawaited(SamsungPlatformService.instance.init());
 
     _appLifecycleListener = AppLifecycleListener(
       onExitRequested: () async {
@@ -1542,6 +1549,11 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
       // Decode bursts can spike RSS in seconds on low-end boxes; the read
       // itself is an in-process syscall, cheap enough for a short period.
       period = DevicePerformance.isLowEndHardware ? const Duration(seconds: 15) : const Duration(seconds: 30);
+    } else if (PlatformDetector.isTizen()) {
+      // 32-bit TV process sharing RAM with the TV's own 4K decode buffers.
+      // TODO(tizen-verify): tune against the S95F's real headroom.
+      threshold = 640 << 20;
+      period = const Duration(seconds: 15);
     } else {
       return; // iOS/tvOS: jetsam pressure arrives via didHaveMemoryPressure.
     }

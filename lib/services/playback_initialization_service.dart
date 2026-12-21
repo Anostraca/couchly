@@ -7,6 +7,7 @@ import '../i18n/strings.g.dart';
 import '../database/app_database.dart';
 import '../media/media_item.dart';
 import '../media/media_item_types.dart';
+import '../media/media_kind.dart';
 import '../media/media_server_client.dart';
 import '../media/media_source_info.dart';
 import '../mpv/models.dart';
@@ -16,6 +17,7 @@ import 'cached_playback_metadata_service.dart';
 import 'download_storage_service.dart';
 import 'downloaded_video_source.dart';
 import 'playback_initialization_types.dart';
+import 'tizen/tizen_playback_report.dart';
 
 // Re-export so existing callers (video_player_screen) can keep importing
 // PlaybackException / PlaybackInitializationResult / TranscodeFallbackReason
@@ -119,6 +121,8 @@ class PlaybackInitializationService {
   }) async {
     final metadata = options.metadata;
     final serverId = metadata.serverId ?? client?.serverId;
+    // Samsung TV: the info panel describes this item only (no-op elsewhere).
+    TizenPlaybackReport.instance.beginPlayback();
 
     DownloadedVideoSource? offlineSource;
     // With no client, or when playback must stay offline, there is nothing
@@ -195,6 +199,10 @@ class PlaybackInitializationService {
     } catch (e) {
       rethrow;
     }
+    TizenPlaybackReport.instance.completeFromResult(
+      isVideo: metadata.kind != MediaKind.track,
+      playMethod: result.playMethod,
+    );
 
     return result;
   }

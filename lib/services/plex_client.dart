@@ -85,6 +85,10 @@ import 'playback_initialization_types.dart';
 import 'subtitle_preference.dart';
 import 'track_selection_service.dart';
 import 'video_decode_capabilities.dart';
+import 'tizen/tizen_media_capabilities.dart';
+import 'tizen/tizen_plex_playback.dart';
+import 'tizen/tizen_plex_profile.dart';
+import '../utils/platform_detector.dart';
 
 part 'plex_client/parts/live_tv.dart';
 part 'plex_client/parts/playlists.dart';
@@ -2923,6 +2927,7 @@ class PlexClient
     MediaSubtitleTrack? selectedSubtitleTrack,
     int? partId,
     bool withholdDirectPlay = false,
+    bool reencodeVideo = false,
   }) async {
     try {
       await selectSubtitleStreamForBurn(partId: partId, track: selectedSubtitleTrack);
@@ -2937,13 +2942,17 @@ class PlexClient
         selectedSubtitleTrack: selectedSubtitleTrack,
         useTsFallbackTarget: useTsFallbackTarget,
         withholdDirectPlay: withholdDirectPlay,
+        reencodeVideo: reencodeVideo,
       );
 
+      // Samsung TV: progressive HTTP, never HLS (AVPlay needs a partner
+      // certificate for HLS). See TizenPlexProfile.
+      final isTizen = PlatformDetector.isTizen();
       final primary = await _runTranscodeDecision(
-        startEndpoint: _plexVideoHlsStartEndpoint,
+        startEndpoint: isTizen ? TizenPlexProfile.startEndpoint() : _plexVideoHlsStartEndpoint,
         allParams: paramsFor(useTsFallbackTarget: false),
         isOriginal: preset.isOriginal,
-        requiredContainer: _plexHlsVodContainer,
+        requiredContainer: isTizen ? TizenPlexProfile.primaryContainer : _plexHlsVodContainer,
       );
       if (primary.containerHonored) {
         return (startPath: primary.startPath, outcome: primary.outcome);
@@ -2955,10 +2964,10 @@ class PlexClient
       // TS/H.264 fallback profile before giving up.
       appLogger.i('Retrying transcode decision with the TS fallback profile');
       final fallback = await _runTranscodeDecision(
-        startEndpoint: _plexVideoHlsStartEndpoint,
+        startEndpoint: isTizen ? TizenPlexProfile.startEndpoint(fallback: true) : _plexVideoHlsStartEndpoint,
         allParams: paramsFor(useTsFallbackTarget: true),
         isOriginal: preset.isOriginal,
-        requiredContainer: _plexHlsVodTsContainer,
+        requiredContainer: isTizen ? TizenPlexProfile.fallbackContainer : _plexHlsVodTsContainer,
       );
       if (fallback.containerHonored) {
         return (startPath: fallback.startPath, outcome: fallback.outcome);
@@ -3135,20 +3144,39 @@ class PlexClient
     MediaSubtitleTrack? selectedSubtitleTrack,
     bool useTsFallbackTarget = false,
     bool withholdDirectPlay = false,
+    bool reencodeVideo = false,
   }) {
     final isOriginal = preset.isOriginal;
     final selectedInternalSubtitle = _selectedInternalSubtitleForHls(selectedSubtitleTrack);
-    final clientProfileExtra = _buildPlexHlsClientProfileExtra(
-      videoTranscodeTarget: useTsFallbackTarget ? _plexHlsVodTsVideoTranscodeTarget : _plexHlsVodVideoTranscodeTarget(),
-      maxVideoBitrateKbps: !isOriginal ? preset.videoBitrateKbps : null,
-    );
+    final isTizen = PlatformDetector.isTizen();
+    // Burning re-encodes the video and drops HDR. On the Samsung TV an
+    // embedded text subtitle rides inside the Matroska output instead, where
+    // AVPlay reports it as text for the Flutter overlay; only bitmap
+    // subtitles still get burned.
+    // TODO(tizen-verify): PMS keeping `subtitles=auto` text inside a
+    // progressive Matroska transcode.
+    final burnSubtitle =
+        selectedInternalSubtitle != null &&
+        !(isTizen && CodecUtils.isTextSubtitleCodec(selectedInternalSubtitle.codec));
+    final clientProfileExtra = isTizen
+        ? TizenPlexProfile.clientProfileExtra(
+            TizenMediaCapabilities.current,
+            fallback: useTsFallbackTarget,
+            maxVideoBitrateKbps: !isOriginal ? preset.videoBitrateKbps : null,
+          )
+        : _buildPlexHlsClientProfileExtra(
+            videoTranscodeTarget: useTsFallbackTarget
+                ? _plexHlsVodTsVideoTranscodeTarget
+                : _plexHlsVodVideoTranscodeTarget(),
+            maxVideoBitrateKbps: !isOriginal ? preset.videoBitrateKbps : null,
+          );
 
     return <String, String>{
       'hasMDE': '1',
       'path': '/library/metadata/$ratingKey',
       'mediaIndex': mediaIndex.toString(),
       'partIndex': partIndex.toString(),
-      'protocol': _plexVideoHlsProtocol,
+      'protocol': isTizen ? TizenPlexProfile.transcodeProtocol : _plexVideoHlsProtocol,
       'fastSeek': '1',
       // A burn is a re-encode, so it contradicts direct play. Asking for both
       // at once is rejected outright: measured against a real PMS,
@@ -3168,8 +3196,10 @@ class PlexClient
       // bandwidth limit). Plex Web answers that by re-asking the decision
       // with direct play off and the viewer's quality unchanged ("[PDE]
       // Forcing transcode"), leaving the output to the server's own limits.
-      'directPlay': selectedInternalSubtitle == null && isOriginal && !withholdDirectPlay ? '1' : '0',
-      'directStream': isOriginal ? '1' : '0',
+      'directPlay': !burnSubtitle && isOriginal && !withholdDirectPlay ? '1' : '0',
+      // [reencodeVideo] (Samsung TV: Dolby Vision profile 5, over-4K) must not
+      // let the server copy a video stream the TV cannot show.
+      'directStream': isOriginal && !reencodeVideo ? '1' : '0',
       'subtitleSize': '100',
       'audioBoost': '100',
       'location': 'lan',
@@ -3192,7 +3222,11 @@ class PlexClient
       // requested stream was absent from the decision entirely. See
       // [selectSubtitleStreamForBurn], which is why the burn targets the
       // caller's track at all.
-      'subtitles': selectedInternalSubtitle != null ? 'burn' : 'none',
+      'subtitles': burnSubtitle
+          ? 'burn'
+          : selectedInternalSubtitle != null
+          ? 'auto'
+          : 'none',
       if (audioStreamId != null) 'audioStreamID': audioStreamId.toString(),
       'Accept-Language': 'en',
       'X-Plex-Session-Identifier': sessionIdentifier,
@@ -3217,6 +3251,8 @@ class PlexClient
     int? audioStreamId,
     MediaSubtitleTrack? selectedSubtitleTrack,
     bool useTsFallbackTarget = false,
+    bool withholdDirectPlay = false,
+    bool reencodeVideo = false,
   }) {
     return _buildTranscodeParams(
       ratingKey: ratingKey,
@@ -3228,6 +3264,8 @@ class PlexClient
       audioStreamId: audioStreamId,
       selectedSubtitleTrack: selectedSubtitleTrack,
       useTsFallbackTarget: useTsFallbackTarget,
+      withholdDirectPlay: withholdDirectPlay,
+      reencodeVideo: reencodeVideo,
     );
   }
 
@@ -3783,8 +3821,14 @@ class PlexClient
   /// independently selectable through the returned sidecar catalog.
   @override
   Future<PlaybackInitializationResult> getPlaybackInitialization(PlaybackInitializationOptions options) async {
+    final result = await _resolvePlaybackInitialization(options);
+    TizenPlexPlayback.complete(isTranscoding: result.isTranscoding);
+    return result;
+  }
+
+  Future<PlaybackInitializationResult> _resolvePlaybackInitialization(PlaybackInitializationOptions options) async {
     try {
-      final data = await getVideoPlaybackData(
+      final fetched = await getVideoPlaybackData(
         options.metadata.id,
         mediaIndex: options.selectedMediaIndex,
         selectedMediaSourceId: options.selectedMediaSourceId,
@@ -3792,22 +3836,38 @@ class PlexClient
         position: options.startPosition,
       );
 
-      if (!data.hasValidVideoUrl) {
+      if (!fetched.hasValidVideoUrl) {
         throw PlaybackException(t.messages.fileInfoNotAvailable, reason: PlaybackFailureReason.noPlayableSource);
       }
       final carriedAudioTrack = options.selectedAudioStreamId == null ? options.preferredAudioTrack : null;
-      final carriedAudioStreamId = carriedAudioTrack == null || data.mediaInfo == null
+      final carriedAudioStreamId = carriedAudioTrack == null || fetched.mediaInfo == null
           ? null
-          : findSourceAudioTrackForIntent(carriedAudioTrack, data.mediaInfo!.audioTracks)?.id;
+          : findSourceAudioTrackForIntent(carriedAudioTrack, fetched.mediaInfo!.audioTracks)?.id;
 
       // Tracks consult the music preset — [qualityPreset] is video-shaped
       // (resolution/videoQuality) and is ignored for audio.
       final isTrack = options.metadata.kind == MediaKind.track;
+      // Samsung TV only (null elsewhere): direct play vs transcode against
+      // what AVPlay takes, plus the TV's audio track rule.
+      final tizenPlan = isTrack || !PlatformDetector.isTizen()
+          ? null
+          : TizenPlexPlayback.plan(
+              fetched,
+              explicitAudioStreamId: options.selectedAudioStreamId,
+              carriedAudioStreamId: carriedAudioStreamId,
+              subtitle: _resolveTranscodeSubtitleTrack(fetched.mediaInfo, options.preferredSubtitleTrack),
+            );
+      final tizenNeedsTranscode = tizenPlan?.needsTranscode ?? false;
+      final data = TizenPlexPlayback.withPlannedAudio(fetched, tizenPlan);
+      final directAudioStreamId = tizenPlan?.audioTrack?.id ?? carriedAudioStreamId;
       final audioPreset = options.audioQualityPreset ?? AudioQualityPreset.original;
       final sourceCodecRefused = !isTrack && _sourceCodecRefused(data);
       final wantTranscode = isTrack
           ? !audioPreset.isOriginal
-          : sourceCodecRefused || options.forceTranscode || _presetNeedsTranscode(options.qualityPreset, data);
+          : sourceCodecRefused ||
+                options.forceTranscode ||
+                tizenNeedsTranscode ||
+                _presetNeedsTranscode(options.qualityPreset, data);
       if (wantTranscode && options.sessionIdentifier != null && options.transcodeSessionId != null) {
         if (isTrack) {
           final result = await buildMusicTranscodeStartPath(
@@ -3836,9 +3896,11 @@ class PlexClient
           return _transcodeFallbackResult(data, result.outcome, options);
         }
 
-        final resolvedAudioId = carriedAudioTrack == null
-            ? _resolveAudioStreamId(options.selectedAudioStreamId, data.mediaInfo)
-            : carriedAudioStreamId;
+        final resolvedAudioId =
+            tizenPlan?.audioTrack?.id ??
+            (carriedAudioTrack == null
+                ? _resolveAudioStreamId(options.selectedAudioStreamId, data.mediaInfo)
+                : carriedAudioStreamId);
         final requestedSubtitleTrack = _resolveTranscodeSubtitleTrack(data.mediaInfo, options.preferredSubtitleTrack);
         final result = await buildTranscodeStartPath(
           ratingKey: options.metadata.id,
@@ -3850,7 +3912,8 @@ class PlexClient
           audioStreamId: resolvedAudioId,
           selectedSubtitleTrack: requestedSubtitleTrack,
           partId: data.mediaInfo?.partId,
-          withholdDirectPlay: sourceCodecRefused || options.forceTranscode,
+          withholdDirectPlay: sourceCodecRefused || options.forceTranscode || tizenNeedsTranscode,
+          reencodeVideo: tizenPlan?.reencodesVideo ?? false,
         );
 
         // A transcode that cannot carry the requested caption is not the outcome we asked for. The
@@ -3879,7 +3942,7 @@ class PlexClient
         }
 
         if (options.forceTranscode) throw _forcedTranscodeUnavailable(result.outcome);
-        return _transcodeFallbackResult(data, result.outcome, options, activeAudioStreamId: carriedAudioStreamId);
+        return _transcodeFallbackResult(data, result.outcome, options, activeAudioStreamId: directAudioStreamId);
       }
       if (options.forceTranscode && !isTrack) throw _forcedTranscodeUnavailable(null);
 
@@ -3889,7 +3952,7 @@ class PlexClient
         mediaInfo: data.mediaInfo,
         subtitleSidecars: _buildExternalSubtitles(data.mediaInfo),
         isOffline: false,
-        activeAudioStreamId: carriedAudioStreamId,
+        activeAudioStreamId: directAudioStreamId,
         playMethod: 'DirectPlay',
         playSessionId: options.sessionIdentifier,
         selectedMediaIndex: data.selectedMediaIndex,

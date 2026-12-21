@@ -6,13 +6,14 @@ import 'package:unorm_dart/unorm_dart.dart';
 
 import 'app_logger.dart';
 import 'platform_detector.dart';
+import 'tizen_device_info.dart';
 
 /// What this install should call itself when talking to media servers and
 /// companion peers: a real platform name, the hardware model, and the
 /// user-facing device name (Plex dashboards show it as the "Player";
 /// Jellyfin as the "Device").
 class DeviceIdentity {
-  /// 'Android' | 'iOS' | 'tvOS' | 'macOS' | 'Windows' | 'Linux', falling back
+  /// 'Android' | 'iOS' | 'tvOS' | 'macOS' | 'Windows' | 'Linux' | 'Tizen', falling back
   /// to [Platform.operatingSystem] when detection fails.
   final String platform;
 
@@ -51,6 +52,11 @@ class DeviceIdentityService {
     final isTv = PlatformDetector.isTV();
 
     try {
+      // Before the Linux branch: flutter-tizen reports Platform.isLinux too.
+      if (PlatformDetector.isTizen()) {
+        final model = (await TizenDeviceInfo.read()).model;
+        return DeviceIdentity(platform: 'Tizen', deviceModel: model, deviceName: 'Samsung TV', isTv: true);
+      }
       if (Platform.isAndroid) {
         final androidInfo = await deviceInfo.androidInfo;
         final assignedName = await TvDetectionService.getAndroidDeviceName();
