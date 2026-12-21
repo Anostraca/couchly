@@ -1,0 +1,25 @@
+{
+  "_comment": "Public, non-secret fallback used when ~/.plezy-tizen/secrets/test-media.json is missing. Validates the pipeline only (SDR H.264/AAC MP4; HLS needs a partner cert in the Flutter plugin).",
+  "items": [
+    {
+      "slot": "fallback_sdr_h264_mp4",
+      "title": "Sintel trailer (public sample)",
+      "server": "public",
+      "url": "https://media.w3.org/2010/05/sintel/trailer.mp4",
+      "container": "mp4",
+      "video": "H.264 SDR",
+      "audio": [{"index": 1, "codec": "aac", "channels": 2, "title": "AAC stereo", "default": true}],
+      "subtitles": []
+    },
+    {
+      "slot": "fallback_sdr_h264_mp4_2",
+      "title": "Big Buck Bunny trailer (public sample)",
+      "server": "public",
+      "url": "https://media.w3.org/2010/05/bunny/trailer.mp4",
+      "container": "mp4",
+      "video": "H.264 SDR",
+      "audio": [{"index": 1, "codec": "aac", "channels": 2, "title": "AAC stereo", "default": true}],
+      "subtitles": []
+    }
+  ]
+}

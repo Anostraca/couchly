@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- api-version must equal the TV's Tizen version for video_player_avplay (README table; the plugin
+     throws at initialize() on Tizen 10.0 unless api-version is 10.0). Profile tv: plugin is TV-only. -->
+<manifest package="eu.grmda.flutter_avplay" version="1.0.0" api-version="10.0" xmlns="http://tizen.org/ns/packages">
+    <profile name="tv"/>
+    <ui-application appid="eu.grmda.flutter_avplay" exec="Runner.dll" type="dotnet" multiple="false" nodisplay="false" taskmanage="true">
+        <label>Plezy Flutter AVPlay Spike</label>
+        <icon>ic_launcher.png</icon>
+        <metadata key="http://tizen.org/metadata/prefer_dotnet_aot" value="true"/>
+        <metadata key="http://tizen.org/metadata/prefer_nuget_cache" value="true"/>
+    </ui-application>
+    <privileges>
+        <privilege>http://tizen.org/privilege/internet</privilege>
+    </privileges>
+    <feature name="http://tizen.org/feature/screen.size.all"/>
+</manifest>
