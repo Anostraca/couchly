@@ -97,14 +97,17 @@ class Handler(BaseHTTPRequestHandler):
         if "chunked" in (self.headers.get("Transfer-Encoding") or "").lower():
             body = b""
             while True:
-                size = int(self.rfile.readline().split(b";")[0].strip() or b"0", 16)
-                if size == 0:
-                    self.rfile.readline()
-                    return body or None
-                body += self.rfile.read(size)
-                self.rfile.readline()
-                if len(body) > MAX_BODY:
+                try:
+                    size = int(self.rfile.readline(64).split(b";")[0].strip() or b"0", 16)
+                except ValueError:
                     return None
+                if size == 0:
+                    self.rfile.readline(64)
+                    return body or None
+                if size < 0 or size > MAX_BODY - len(body):  # check before reading, never buffer past the cap
+                    return None
+                body += self.rfile.read(size)
+                self.rfile.readline(64)
         length = int(self.headers.get("Content-Length") or 0)
         if length <= 0 or length > MAX_BODY:
             return None

@@ -48,7 +48,9 @@ def load_server(name):
     )
     tokens = {r["name"]: r.get("accessToken") for r in json.loads(urllib.request.urlopen(req, timeout=20).read())}
     srv = [s for s in tm["servers"] if s["name"] == name][0]
-    STATE.update(base=srv["connection"].rstrip("/"), tok=tokens.get(name) or account, account=account)
+    if not tokens.get(name):
+        raise SystemExit(f"no access token for server {name!r}; refusing to fall back to the account token")
+    STATE.update(base=srv["connection"].rstrip("/"), tok=tokens[name], account=account)
 
 
 def red(s):
@@ -123,18 +125,28 @@ def make_hls(rk, offset):
             "decision": decision_summary(body), "url_len": len(url), "url_ok": len(url) < MAX_URL}
 
 
+# Packaged Tizen web apps load from file:// and send "null" or "file://" as their origin.
+PACKAGED_APP_ORIGINS = {"null", "file://"}
+# Clients allowed to ask for a stream URL (it carries a Plex token): the TV and this Mac.
+ALLOWED_CLIENTS = {"127.0.0.1", os.environ.get("PLEZY_TV_IP", "192.168.1.196")}
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code, obj):
         body = json.dumps(obj).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        origin = self.headers.get("Origin")
+        if origin is not None and origin in PACKAGED_APP_ORIGINS:  # the TV app only, never "*": the body carries a token
+            self.send_header("Access-Control-Allow-Origin", origin)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
     def do_GET(self):
+        if self.client_address[0] not in ALLOWED_CLIENTS:
+            return self._send(403, {"ok": False})
         u = urllib.parse.urlsplit(self.path)
         q = dict(urllib.parse.parse_qsl(u.query))
         try:
@@ -165,7 +177,9 @@ def main():
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8767)
     ap.add_argument("--server", default="Drexflix")
+    ap.add_argument("--allow", action="append", default=[], help="extra client IP allowed to request URLs")
     args = ap.parse_args()
+    ALLOWED_CLIENTS.update(args.allow)
     load_server(args.server)
     print(f"web-probe HLS helper on {args.host}:{args.port}, server {args.server}", flush=True)
     ThreadingHTTPServer((args.host, args.port), Handler).serve_forever()
