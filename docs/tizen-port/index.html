@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plezy Tizen port</title>
+<meta name="claude:search" content="Proposal and step-by-step plan for porting the Plezy Flutter media client (Plex, Jellyfin, Emby) to a Samsung Tizen TV with HDR and Dolby Atmos. Opens with the recommendation and an interactive architecture diagram, then compares three porting routes, lists what the TV can and cannot do, and lays out phased work with exit criteria, risks and open decisions. A technical design document, port plan or feasibility study.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#555,#a8a8a8);--line:light-dark(#e2e2e2,#262626);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#000000);--fieldInk:light-dark(#0b0b0b,#b8f5d0);--soft:light-dark(#f4f4f2,#111)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.6vw,52px);letter-spacing:-.01em}
+h2{font-size:clamp(26px,3vw,36px);margin-bottom:18px}
+h3{font-size:19px;line-height:1.2;margin-bottom:6px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:inherit;text-underline-offset:3px}
+code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:min(78vh,760px)}
+.hero .say{background:var(--field);color:var(--fieldInk);display:flex;flex-direction:column;justify-content:center;gap:18px}
+.hero .say p{font-size:18px}
+.lede{font-size:19px;max-width:60ch}
+.first{border:2px solid currentColor;border-radius:10px;padding:16px 18px;max-width:60ch}
+.first b{font-family:"Space Grotesk",sans-serif}
+.first ol{margin:8px 0 0;padding-left:20px}
+.figs{display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:28px 32px}
+.fig .n{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(40px,5.4vw,68px);line-height:1}
+.fig .l{font-size:15px;color:var(--mute);margin-top:6px;max-width:28ch}
+nav.scroll{display:flex;gap:6px;white-space:nowrap;border-block:1px solid var(--line);padding:10px max(5vw,16px)}
+nav.scroll a{flex:none;text-decoration:none;padding:8px 12px;border-radius:999px;font-size:14px;font-weight:500}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--mint);color:#0b0b0b;outline:none}
+figure{margin:0}
+.dia{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--soft)}
+.dia iframe{display:block;width:100%;height:min(1040px,170vw);border:0}
+figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;font-size:15px;color:var(--mute);margin-top:10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+.opt{border:1px solid var(--line);border-radius:12px;padding:18px}
+.opt.pick{border:2px solid var(--ink);background:var(--field);color:var(--fieldInk)}
+.opt .tag{font-size:13px;font-weight:600;margin-bottom:6px}
+.opt dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:12px 0 0;font-size:15px}
+.opt dt{font-weight:600}
+.opt dd{margin:0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;font-size:14px}
+.y{font-weight:600}
+.no{font-weight:600;text-decoration:underline wavy;text-decoration-color:#d0021b;text-underline-offset:4px}
+ul.t{margin:0;padding-left:20px}
+ul.t li{margin-bottom:6px}
+.phase{display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;padding:22px 0;border-top:1px solid var(--line)}
+.phase .k{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:15px}
+.phase .k span{display:block;font-size:34px;line-height:1}
+.phase .exit{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:15px;margin-top:10px;max-width:80ch}
+.phase .exit b{font-weight:600}
+.phase.gate .k span{background:var(--mint);color:#0b0b0b;display:inline-block;padding:2px 8px;border-radius:6px}
+.code{position:relative;margin:12px 0}
+.code pre{background:var(--soft);border-radius:10px;padding:14px 16px;margin:0;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.code button{position:absolute;top:8px;right:8px;font:500 13px Inter,sans-serif;min-height:32px;padding:4px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.code button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.risk td:first-child{font-weight:600;width:28%}
+.dec li{margin-bottom:10px}
+.note{font-size:14px;color:var(--mute)}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+@media(max-width:860px){.hero{grid-template-columns:1fr;min-height:0}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}.phase{grid-template-columns:1fr;gap:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="hero">
+  <div class="say band">
+    <h1>Keep the Flutter app, swap only the player for Samsung's overlay player</h1>
+    <p class="lede">Run Plezy on the S95F through flutter-tizen and add one new playback backend built on <code>video_player_avplay</code>. Video then goes straight to the TV's hardware plane, so HDR10, HDR10+ and HLG survive. Multi-server Plex, the D-pad UI and the database carry over. Fall back to a web app on AVPlay only if the first spike fails.</p>
+    <div class="first">
+      <b>Do this first: a one-day spike on the TV</b>
+      <ol>
+        <li>Play an HDR10+ MKV with E-AC3 Atmos from your own Plex server through <code>video_player_avplay</code>.</li>
+        <li>Pass if the TV shows its HDR badge, the soundbar lights Atmos, and audio and subtitle tracks switch with Flutter UI drawn on top.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="figs band" aria-label="Key figures">
+    <div class="fig"><div class="n">3 of 3</div><div class="l">Plex servers the existing code already handles: 1 own + 2 shared</div></div>
+    <div class="fig"><div class="n">1</div><div class="l">new player backend; the player screen, tracks and progress stay</div></div>
+    <div class="fig"><div class="n">DD+ Atmos</div><div class="l">best audio an app can send to the soundbar on a 2025 Samsung</div></div>
+    <div class="fig"><div class="n">25</div><div class="l"><code>Platform.isLinux</code> checks to gate: flutter-tizen reports Linux</div></div>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#diagram">Diagram</a><a href="#routes">Routes</a><a href="#tv">What the TV allows</a><a href="#reuse">Reuse vs new</a><a href="#status">Status</a><a href="#plan">Plan</a><a href="#workflow">Dev workflow</a><a href="#risks">Risks</a><a href="#decide">Decisions</a>
+</nav>
+
+<section class="band" id="diagram"><div class="wrap">
+  <h2>One new backend under an unchanged app</h2>
+  <figure>
+    <div class="dia"><iframe src="diagram.html" title="Architecture of the proposed Plezy Tizen port" loading="lazy"></iframe></div>
+    <figcaption><span>Green = new for Tizen, orange = changed, grey = reused. Video and audio leave the app at the AVPlay plugin and go through the TV's own decoder to the panel and the soundbar.</span><a href="diagram.html" target="_blank" rel="noopener">Open the diagram full screen</a></figcaption>
+  </figure>
+</div></section>
+
+<section class="band" id="routes" style="background:var(--soft)"><div class="wrap">
+  <h2>Route C wins: only it keeps both HDR and the Dart code</h2>
+  <p>Samsung lets third parties ship web apps and .NET apps on TVs, not native C/C++ apps. flutter-tizen runs the Flutter engine inside a .NET runner, and C++ plugins load inside it. Every route has the same audio ceiling, because the TV, not the app, decides what reaches the soundbar.</p>
+  <div class="grid3" style="margin-top:18px">
+    <div class="opt">
+      <div class="tag">A</div><h3>flutter-tizen + texture player</h3>
+      <dl><dt>HDR</dt><dd class="no">Likely lost: frames go through GL composition</dd><dt>Reuse</dt><dd>All Dart code</dd><dt>Effort</dt><dd>Medium</dd><dt>Risk</dt><dd>High</dd></dl>
+    </div>
+    <div class="opt">
+      <div class="tag">B · fallback</div><h3>Web app (.wgt) + AVPlay</h3>
+      <dl><dt>HDR</dt><dd class="y">Proven (Plex, Moonfin)</dd><dt>Reuse</dt><dd>None: UI and API rewritten in JS</dd><dt>Effort</dt><dd>High</dd><dt>Risk</dt><dd>Low for playback, high for effort</dd></dl>
+    </div>
+    <div class="opt pick">
+      <div class="tag">C · recommended</div><h3>flutter-tizen UI + overlay player</h3>
+      <dl><dt>HDR</dt><dd class="y">Expected: same hardware plane as AVPlay</dd><dt>Reuse</dt><dd>UI, multi-server, models, DB</dd><dt>Effort</dt><dd>Medium</dd><dt>Risk</dt><dd>Medium, settled by the spike</dd></dl>
+    </div>
+  </div>
+  <p class="note" style="margin-top:14px">libmpv, Plezy's player everywhere else, is out: on the TV it gets no hardware decoder and no HDR output. <code>video_player_tizen</code> renders to a texture (read in its source), so it falls under route A.</p>
+</div></section>
+
+<section class="band" id="tv"><div class="wrap">
+  <h2>What the S95F lets an app do</h2>
+  <p>Your TV runs Tizen 10.0 (read over sdb; 2025 sets ship Tizen 9 and get 10 by upgrade). <code>video_player_avplay</code> needs a separate build per Tizen version, so the build targets 10.</p>
+  <div class="grid2" style="margin-top:16px">
+    <div>
+      <h3>Picture</h3>
+      <table class="stack"><thead><tr><th>Format</th><th>From an app</th><th>Note</th></tr></thead><tbody>
+        <tr><td>HDR10, HDR10+, HLG</td><td class="y">Yes</td><td>TV switches mode from stream metadata; no app API</td></tr>
+        <tr><td>Dolby Vision</td><td class="no">No</td><td>Samsung panels have none; serve the HDR10 base layer</td></tr>
+        <tr><td>HEVC, AV1</td><td class="y">Up to 4K120</td><td>HEVC 80 Mbps, AV1 40 Mbps (UHD tier)</td></tr>
+        <tr><td>MKV, MP4, TS</td><td class="y">Yes</td><td>HEVC only in these containers</td></tr>
+        <tr><td>Frame-rate match</td><td>TV decides</td><td>No app API; test 23.976 judder in the spike</td></tr>
+        <tr><td>PGS, ASS subtitles</td><td class="no">Not rendered</td><td>Draw in Flutter; burn-in forces a video transcode and loses HDR</td></tr>
+      </tbody></table>
+    </div>
+    <div>
+      <h3>Sound to the soundbar (eARC)</h3>
+      <table class="stack"><thead><tr><th>Format</th><th>From an app</th><th>Note</th></tr></thead><tbody>
+        <tr><td>E-AC3 JOC (DD+ Atmos)</td><td class="y">Yes</td><td>Arrives as multichannel PCM with Atmos</td></tr>
+        <tr><td>AC3, E-AC3 5.1</td><td class="y">Yes</td><td>Decoded by the TV, sent as PCM</td></tr>
+        <tr><td>TrueHD (Atmos)</td><td class="no">Not by default</td><td>Test <code>isSupportedAudioCodec('TrueHD')</code>; else compat track or transcode</td></tr>
+        <tr><td>DTS, DTS-HD, DTS:X</td><td class="no">No</td><td>2025 TVs have no DTS at all; always transcode</td></tr>
+        <tr><td>LPCM multichannel</td><td>Max 5.1</td><td>Samsung eARC limit</td></tr>
+        <tr><td>Pass-Through setting</td><td class="no">HDMI inputs only</td><td>Greyed out for TV apps</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+  <p style="margin-top:16px"><b>What "top sound" means here:</b> Plezy picks the file's E-AC3 Atmos or AC3 compatibility track whenever the main track is TrueHD or DTS, and asks the server for E-AC3 only when no compatible track exists (Plex's E-AC3 transcode drops Atmos, leaving 5.1). Lossless TrueHD or DTS-HD needs a player on an HDMI input of the soundbar; no TV app can do it.</p>
+  <h3 style="margin-top:22px">Samsung features open to a sideloaded app</h3>
+  <table class="stack"><thead><tr><th>Feature</th><th>Access</th><th>Use in Plezy</th></tr></thead><tbody>
+    <tr><td>Remote keys: media, colour, Back</td><td class="y">Public</td><td>Map to the existing D-pad and transport keys</td></tr>
+    <tr><td>Bixby voice control</td><td class="y">Public</td><td>Play, pause, seek, next, subtitles, search</td></tr>
+    <tr><td>Product and codec queries</td><td class="y">Public</td><td>Build the device profile at runtime (UHD panel, HDR, TrueHD)</td></tr>
+    <tr><td>Screen saver control</td><td class="y">Public</td><td>Keep the screen on during playback</td></tr>
+    <tr><td>App control launch, deep links</td><td class="y">Public</td><td>Open an item or resume from outside the app</td></tr>
+    <tr><td>Smart Hub Preview tiles</td><td>Unclear</td><td>Documented only up to 2021 TVs; try, do not plan on it</td></tr>
+    <tr><td>Samsung Account sign-in, DRM</td><td class="no">Partner only</td><td>Not available; not needed</td></tr>
+    <tr><td>HDR mode, refresh rate, audio format, HDMI-CEC</td><td class="no">No API</td><td>The TV manages these itself</td></tr>
+  </tbody></table>
+  <p class="note" style="margin-top:10px">Voice, queries and screen saver are documented as web APIs (<code>webapis.*</code>); their .NET or native equivalents for a flutter-tizen app are checked in phase 5.</p>
+</div></section>
+
+<section class="band" id="reuse" style="background:var(--soft)"><div class="wrap">
+  <h2>Most of Plezy carries over; the work is the player and the gates</h2>
+  <div class="grid2">
+    <div>
+      <h3>Reused as-is</h3>
+      <ul class="t">
+        <li><b>Multi-server.</b> plex.tv returns your own and both shared servers, each with its own token (<code>PlexAuthService.fetchServers</code>). <code>MultiServerManager</code> picks local, then remote, then relay; <code>DataAggregationService</code> merges home rows, on-deck and search.</li>
+        <li><b>TV UI.</b> D-pad focus system, TV sidebar layout, on-screen keyboard, Plex PIN login by QR code.</li>
+        <li><b>Player screen.</b> It talks to the abstract <code>Player</code>; track menus, progress sync and next-episode logic stay.</li>
+        <li><b>Video widget.</b> Already a transparent hole over a native video layer, which is how the AVPlay overlay draws.</li>
+        <li><b>Database.</b> Drift on sqlite, if the native library loads on the TV (checked in the spike).</li>
+      </ul>
+    </div>
+    <div>
+      <h3>New or changed</h3>
+      <ul class="t">
+        <li><b>Tizen flag.</b> flutter-tizen reports <code>Platform.isLinux</code>, so without a flag the app would start the desktop path (libmpv, window manager, Discord). Add <code>isTizen</code> next to the existing tvOS flag and check it first.</li>
+        <li><b>PlayerTizen.</b> A Dart backend modelled on the Android ExoPlayer one: typed commands down, mpv-shaped events up.</li>
+        <li><b>AVPlay plugin fork.</b> Vendored in <code>packages/</code>: Plex token in the URL query, MKV track selection, subtitle callbacks.</li>
+        <li><b>Tizen device profile.</b> Tells Plex and Jellyfin what the S95F direct-plays, plus the audio-track rule above.</li>
+        <li><b>Subtitles.</b> Text subtitles drawn in Flutter first; PGS bitmaps later.</li>
+        <li><b>Plugins.</b> Seven <code>*_tizen</code> packages; window manager, updater, media controls, gamepad, Discord, file picker, downloads and in-app purchase are stubbed or dropped.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="status"><div class="wrap">
+  <h2>Where it stands (21 Dec 2026)</h2>
+  <p>Every phase is built on the Mac and nothing is committed yet. None of it has run on the TV except the phase 0 hello app. Each phase's on-TV check still needs a time slot on the TV.</p>
+  <table class="stack"><thead><tr><th>Phase</th><th>State</th><th>What exists</th></tr></thead><tbody>
+    <tr><td>0 Toolchain and TV</td><td>Done</td><td>Isolated toolchain in <code>~/.plezy-tizen</code> (<code>scripts/tizen/setup_toolchain.sh</code>). Signing profile from your Samsung certificate. A hello app ran on the S95F.</td></tr>
+    <tr><td>1 Spikes</td><td>Built, waiting for the TV</td><td>AVPlay web app and flutter-avplay app, both signed, plus a log collector on the Mac. Test set found on your servers: 13 of 14 formats (no HLG).</td></tr>
+    <tr><td>2 Plezy boots</td><td>Built</td><td>Signed Plezy TPK (34.6 MB, api-version 10.0). Desktop paths are gated behind <code>isTizen()</code>, the database uses the TV's SQLite, and remote keys are mapped.</td></tr>
+    <tr><td>3 PlayerTizen</td><td>Built</td><td>Vendored AVPlay plugin fork. PlayerTizen sends the same events as the other players. The token goes in the URL, and seeking restarts a progressive transcode.</td></tr>
+    <tr><td>4 Picture and sound</td><td>Built</td><td>Plex and Jellyfin TV profiles. Audio order E-AC3 Atmos, then E-AC3, then AC3. DV 8.x plays as HDR10. Subtitles, including PGS, are drawn in Flutter. Remote servers default to 1080p at 20 Mbps.</td></tr>
+    <tr><td>5 Samsung</td><td>Built</td><td>Remote keys, screen saver off during playback, clean Exit, deep links. Bixby and Smart Hub tiles work only for web apps.</td></tr>
+    <tr><td>6 Polish</td><td>Built</td><td>Build script, an unsigned CI job (not run yet) and an upstream merge guide. Image cache and effects are capped on the TV.</td></tr>
+  </tbody></table>
+  <p>Checks on the merged code: 8,655 tests pass, the analyzer reports nothing new, and the generated files match. A code review found 2 important and 7 minor issues, and all of them are fixed.</p>
+</div></section>
+
+<section class="band" id="plan"><div class="wrap">
+  <h2>Plan: prove playback first, then build on it</h2>
+  <p>Each phase ends with a check you run on the TV. Phase 1 is the go/no-go gate for route C. Sizes are relative.</p>
+  <div id="phases"></div>
+</div></section>
+
+<section class="band" id="workflow" style="background:var(--soft)"><div class="wrap">
+  <h2>Dev workflow on this Mac</h2>
+  <p>Missing today: flutter, flutter-tizen, the Tizen SDK and sdb, the .NET SDK. Present: Rosetta (flutter-tizen needs it on Apple Silicon), git, Docker, VS Code, Node, Python. The TV sits at <code>192.168.1.196</code>; dev mode points at this Mac (<code>192.168.1.80</code>).</p>
+  <div class="code"><button type="button" data-copy="setup">Copy</button><pre id="setup"># Toolchain (one-off)
+brew install --cask dotnet-sdk               # .NET 6+ for the TV runner
+git clone https://github.com/flutter-tizen/flutter-tizen.git ~/flutter-tizen
+git -C ~/flutter-tizen checkout 3.47.1-tizen.1.1.2   # matches Plezy CI (Flutter 3.47.1)
+export PATH="$HOME/flutter-tizen/bin:$PATH"
+flutter-tizen doctor
+# Tizen SDK: VS Code "Tizen Extension" -> Package Manager -> TV extensions + Certificate Manager
+# Certificate: Samsung profile, public level, add the TV's DUID
+
+# TV
+sdb connect 192.168.1.196
+flutter-tizen devices
+
+# Plezy on the TV (after phase 2 adds the tizen/ runner)
+flutter-tizen pub get && scripts/codegen.sh
+flutter-tizen run -d &lt;tv-id&gt; --dart-define=TIZEN_BUILD=true
+flutter-tizen build tpk --device-profile tv --dart-define=TIZEN_BUILD=true</pre></div>
+  <div class="grid2" style="margin-top:8px">
+    <div>
+      <h3>Keep upstream mergeable</h3>
+      <ul class="t">
+        <li><code>origin</code> is your fork, <code>upstream</code> is edde746/plezy. Merge <code>upstream/main</code> regularly.</li>
+        <li>Tizen code lives in its own files: <code>tizen/</code> runner, <code>lib/mpv/player/platform/player_tizen.dart</code>, <code>packages/video_player_avplay_plezy/</code>.</li>
+        <li>Shared files only get small guarded branches (<code>isTizen()</code>), like the existing Apple TV ones.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Testing</h3>
+      <ul class="t">
+        <li>Unit tests: <code>scripts/run_tests.sh</code>; add tests for the Tizen profile and audio-track rule.</li>
+        <li>The TV emulator cannot play video: playback is tested on the S95F only.</li>
+        <li>A fixed test set on your server: HDR10, HDR10+, HLG, DV profile 8, E-AC3 JOC, TrueHD + AC3 compat, DTS-HD, PGS, ASS, 23.976 fps.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="risks"><div class="wrap">
+  <h2>Risks and how the plan contains them</h2>
+  <table class="stack risk"><thead><tr><th>Risk</th><th>Effect</th><th>Containment</th></tr></thead><tbody>
+    <tr><td>Overlay player does not trigger HDR, or the UI cannot draw over it</td><td>Route C fails</td><td>Phase 1 spike before any port work; fall back to route B with the same device profile</td></tr>
+    <tr><td><code>video_player_avplay</code> forwards only Cookie and User-Agent headers</td><td>Plex token cannot go in a header</td><td>Pass <code>X-Plex-Token</code> as a URL query, as Plex clients commonly do</td></tr>
+    <tr><td>sqlite native asset does not load on the TV</td><td>App cannot start</td><td>Spike check; fall back to the TV's system libsqlite3</td></tr>
+    <tr><td>Long synchronous Dart work trips the TV watchdog (flutter-tizen #784)</td><td>App killed in release</td><td>Keep DB work in the background isolate; use a flutter-tizen release with the configurable thread policy</td></tr>
+    <tr><td>4K UI performance on the TV</td><td>Laggy browsing</td><td>Profile in phase 6; cap image cache and blur effects on Tizen</td></tr>
+    <tr><td>Tizen 10 toolchain moved to GCC 14.2</td><td>Prebuilt plugin binaries may not load</td><td>Build every plugin from source for the TV's api-version</td></tr>
+    <tr><td>Upstream changes the player contract</td><td>Merge conflicts</td><td>PlayerTizen mirrors PlayerAndroid; run the player tests after each upstream merge</td></tr>
+    <tr><td>Dev-mode sideload</td><td>No auto-update; certificate tied to this TV</td><td>Keep a one-command build-and-install script</td></tr>
+  </tbody></table>
+</div></section>
+
+<section class="band" id="decide" style="background:var(--field);color:var(--fieldInk)"><div class="wrap">
+  <h2>Decisions made</h2>
+  <ol class="dec">
+    <li><b>Tizen version:</b> 10.0, read from the TV over sdb (profile tv, 32-bit ARM). Builds use <code>--target-arch arm</code>.</li>
+    <li><b>Audio ceiling:</b> DD+ Atmos (E-AC3 JOC) from the TV app is accepted. TrueHD and DTS map to a compat track or an E-AC3 transcode.</li>
+    <li><b>Servers:</b> Plex first (your own server and the two shared ones). Jellyfin keeps compiling and gets its profile later.</li>
+    <li><b>Dropped on the TV:</b> downloads, external player, shaders, Discord, in-app purchase. Downloads can come back later.</li>
+    <li><b>Start:</b> phase 0 is done (isolated toolchain in <code>~/.plezy-tizen</code>, signing profile, hello app ran on the TV). Phases 2 to 6 are being built in parallel, and the phase 1 spikes wait for a time slot on the TV.</li>
+  </ol>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p>Sources: code maps of Plezy at commit b3d4e66 (upstream = fork), flutter-tizen and flutter-tizen/plugins source and docs, Samsung developer specifications for 2025 TVs, Samsung eARC support pages, jellyfin-tizen and Moonfin source, Plex and Emby forum reports. Statements marked "expected" or "unclear" are confirmed in the phase 1 spike.</p>
+</div></footer>
+
+<script>
+{
+const phases=[
+ {k:"0",t:"Toolchain and TV",s:"S",steps:[
+   "Read the TV's Tizen version and DUID; turn on Developer Mode with this Mac as host.",
+   "Install the .NET SDK, Tizen SDK (VS Code extension, TV extensions, Certificate Manager) and flutter-tizen pinned to 3.47.1-tizen.1.1.2.",
+   "Create a Samsung certificate profile with the TV's DUID.",
+   "Run a flutter-tizen hello-world app on the TV with sdb."],
+  exit:"A Flutter app you built runs on the S95F."},
+ {k:"1",t:"Spikes: go or no-go",s:"M",gate:true,steps:[
+   "Audio ground truth: a 50-line web app on webapis.avplay plays Plex direct-play URLs and logs isSupportedAudioCodec('TrueHD') and the track list.",
+   "Route C spike: flutter-tizen app with video_player_avplay plays the test set (HDR10, HDR10+, HLG, E-AC3 JOC, TrueHD, PGS) with a Flutter overlay on top.",
+   "Check that the sqlite native asset used by drift loads on the TV.",
+   "Note frame-rate behaviour on 23.976 fps content."],
+  exit:"HDR badge on the TV, Atmos on the soundbar, tracks switch, UI stays above the video at 60 fps. If not, switch to route B."},
+ {k:"2",t:"Plezy boots on the TV",s:"M",steps:[
+   "Add the tizen/ runner with flutter-tizen create (.NET runner, TV profile).",
+   "Add isTizen: TIZEN_BUILD define in TvDetectionService, PlatformDetector.isTizen(), exclude it from isDesktopOS(), branch before Linux in the player factory.",
+   "Audit the 25 Platform.isLinux sites and the com.plezy/* channels; reuse the Linux graceful fallback.",
+   "Add the *_tizen plugins (wakelock 2.0.0, package_info 1.1.2 to match pinned interfaces); stub the desktop-only plugins.",
+   "Map Back, media and colour keys into the D-pad key sets."],
+  exit:"Plex PIN login by QR code, all three servers online, home, libraries and search work with the remote."},
+ {k:"3",t:"PlayerTizen",s:"L",steps:[
+   "Vendor a fork of video_player_avplay as packages/video_player_avplay_plezy.",
+   "Add PlayerTizen extends PlayerBase, modelled on PlayerAndroid: open, play, pause, seek, stop, track selection, volume, rate.",
+   "Emit mpv-shaped events: time-pos, duration, pause, paused-for-cache, eof-reached, track-list, plus start-file, file-loaded, playback-restart, end-file.",
+   "Pass the Plex token as a URL query; keep the Video widget's transparent hole above the overlay.",
+   "Report progress and watched state through the existing tracker."],
+  exit:"A 4K HDR MKV from your own server direct-plays, audio and subtitle tracks switch, resume and watched state sync to Plex."},
+ {k:"4",t:"Picture and sound quality",s:"M",steps:[
+   "Tizen device profile for Plex (client profile extra, codec checks) and Jellyfin (DeviceProfile), filled from runtime capability queries.",
+   "Audio rule: prefer E-AC3 JOC, then E-AC3, then AC3; TrueHD and DTS map to the compat track, else E-AC3 transcode (TrueHD opt-in if the spike allows it).",
+   "Text subtitles drawn in Flutter from the plugin's callbacks; PGS bitmap decoder next; warn before any burn-in that would drop HDR.",
+   "Separate bitrate limits for your LAN server and the two remote shared servers."],
+  exit:"The whole test set plays with the best possible picture and sound, and every fallback is shown in the player's info panel."},
+ {k:"5",t:"Samsung integration",s:"M",steps:[
+   "Register media and colour keys; Exit closes cleanly.",
+   "Bixby voice: play, pause, seek, next, subtitles, search.",
+   "Screen saver off during playback; deep links through app control.",
+   "Try Smart Hub Preview tiles; ship only if they work on the 2025 home screen."],
+  exit:"The app behaves like a native Samsung app on the remote and by voice."},
+ {k:"6",t:"Polish and upkeep",s:"S",steps:[
+   "Profile 4K UI performance; cap image cache and heavy effects on Tizen.",
+   "One-command build, sign and install script; optional CI job for an unsigned build.",
+   "Merge upstream regularly and rerun player tests."],
+  exit:"Daily use on the TV without workarounds, and an upstream merge takes minutes."}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById('phases').innerHTML=phases.map(p=>`<div class="phase${p.gate?' gate':''}"><div class="k"><span>${esc(p.k)}</span>Size ${esc(p.s)}</div><div><h3>${esc(p.t)}</h3><ul class="t">${p.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="exit"><b>Done when:</b> ${esc(p.exit)}</div></div></div>`).join('');
+addEventListener('claude:export',e=>e.detail.setRows('#phases',phases.map(p=>({Phase:p.k,Title:p.t,Size:p.s,Steps:p.steps.join(' | '),"Done when":p.exit}))));
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+  const t=document.getElementById(b.dataset.copy).textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(_){b.textContent='Select and copy'}
+  setTimeout(()=>{b.textContent='Copy'},1800);
+}));
+}
+</script>
+</body>
+</html>
