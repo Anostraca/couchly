@@ -500,6 +500,32 @@ void main() {
     expect(api.calls, contains('geometry:0,0,1920x1080'));
   });
 
+  test('a 2.4:1 frame is letterboxed, cover crops it and fill stretches it', () async {
+    await player.setVideoRect(left: 0, top: 0, right: 1920, bottom: 1080, devicePixelRatio: 1);
+    await player.open(Media('http://plex:32400/library/parts/7/file.mkv'), play: false);
+    await _settle();
+    api.emit(
+      api.lastPlayerId,
+      avplay.VideoEvent(
+        eventType: avplay.VideoEventType.initialized,
+        duration: avplay.DurationRange(Duration.zero, const Duration(minutes: 90)),
+        size: const Size(1920, 800),
+      ),
+    );
+    await _settle();
+    expect(api.calls.lastWhere((c) => c.startsWith('geometry:')), 'geometry:0,140,1920x800');
+
+    await player.setBoxFitMode(1);
+    await _settle();
+    expect(api.calls.lastWhere((c) => c.startsWith('geometry:')), 'geometry:0,0,1920x1080');
+    expect(api.calls.lastWhere((c) => c.startsWith('source:')), 'source:0.130,0.000,0.741x1.000');
+
+    await player.setBoxFitMode(2);
+    await _settle();
+    expect(api.calls.lastWhere((c) => c.startsWith('geometry:')), 'geometry:0,0,1920x1080');
+    expect(api.calls.lastWhere((c) => c.startsWith('source:')), 'source:0.000,0.000,1.000x1.000');
+  });
+
   test('dispose releases the native player and unsupported mpv calls are no-ops', () async {
     final id = await openAndLoad();
     await player.setProperty('hwdec', 'auto');

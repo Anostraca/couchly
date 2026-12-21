@@ -106,6 +106,87 @@ AvplayStreamRequest buildAvplayStreamRequest(String uri, Map<String, String>? he
   );
 }
 
+/// The most characters of a URL Samsung's player sends: it cuts the rest of
+/// the request line off without an error. Measured on the S95F (Tizen 10): a
+/// 2084-character Plex transcode URL reached the server without its trailing
+/// `X-Plex-Token` (Plex answered 403), and a URL cut at 2048 characters that
+/// ends in a bare key makes Plex answer 400.
+const int avplayUrlLimit = 2048;
+
+/// Query keys that must survive [avplayUrlLimit]: credentials, the client the
+/// server decided the transcode for, and where a restarted stream begins.
+const Set<String> _leadingKeys = {
+  ..._credentialKeys,
+  'x-plex-client-identifier',
+  'session',
+  'offset',
+  'starttimeticks',
+};
+
+/// [uri] with the parameters in [_leadingKeys] moved to the front of its
+/// query, in their original order and byte for byte, so a URL longer than
+/// [avplayUrlLimit] loses only its least important tail. Other URIs are
+/// returned untouched.
+String frontLoadAvplayQuery(String uri) {
+  final hash = uri.indexOf('#');
+  final base = hash < 0 ? uri : uri.substring(0, hash);
+  final fragment = hash < 0 ? '' : uri.substring(hash);
+  final q = base.indexOf('?');
+  if (q < 0) return uri;
+  final leading = <String>[];
+  final rest = <String>[];
+  for (final part in base.substring(q + 1).split('&')) {
+    if (part.isEmpty) continue;
+    final eq = part.indexOf('=');
+    (_leadingKeys.contains(_decodeKey(eq < 0 ? part : part.substring(0, eq))) ? leading : rest).add(part);
+  }
+  if (leading.isEmpty) return uri;
+  return '${base.substring(0, q)}?${[...leading, ...rest].join('&')}$fragment';
+}
+
+/// Query keys a server can do without, least needed first: identity details
+/// that only label the session. [fitAvplayUrl] drops them whole, in this
+/// order, until the URL fits [avplayUrlLimit].
+const List<String> _droppableKeys = [
+  'x-plex-device-name',
+  'x-plex-model',
+  'x-plex-features',
+  'x-plex-incomplete-segments',
+  'x-plex-language',
+  'accept-language',
+  'x-plex-version',
+  'x-plex-device',
+  'x-plex-platform',
+  'adddebugoverlay',
+  'x-plex-product',
+];
+
+/// [uri] fitted to [avplayUrlLimit]: [frontLoadAvplayQuery] first, then, while
+/// it is still too long, whole [_droppableKeys] parameters are removed so the
+/// player never cuts a parameter in half. [dropped] receives the removed keys
+/// (names only). A URL that still does not fit is returned as short as it got.
+String fitAvplayUrl(String uri, {List<String>? dropped}) {
+  var fitted = frontLoadAvplayQuery(uri);
+  if (fitted.length <= avplayUrlLimit) return fitted;
+  final hash = fitted.indexOf('#');
+  final base = hash < 0 ? fitted : fitted.substring(0, hash);
+  final fragment = hash < 0 ? '' : fitted.substring(hash);
+  final q = base.indexOf('?');
+  final path = base.substring(0, q);
+  final parts = base.substring(q + 1).split('&').where((p) => p.isNotEmpty).toList();
+  String keyOf(String part) => _decodeKey(part.contains('=') ? part.substring(0, part.indexOf('=')) : part);
+  String build() => '$path?${parts.join('&')}$fragment';
+  for (final key in _droppableKeys) {
+    if (fitted.length <= avplayUrlLimit) break;
+    final before = parts.length;
+    parts.removeWhere((p) => keyOf(p) == key);
+    if (parts.length == before) continue;
+    dropped?.add(key);
+    fitted = build();
+  }
+  return fitted;
+}
+
 /// [uri] with every credential query value replaced, safe to log.
 String redactAvplayUri(String uri) {
   return uri.replaceAllMapped(RegExp(r'([?&])([^=&#]+)=([^&#]*)'), (m) {

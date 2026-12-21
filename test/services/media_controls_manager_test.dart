@@ -8,6 +8,7 @@ import 'package:plezy/database/app_database.dart';
 import 'package:plezy/services/media_controls_manager.dart';
 import 'package:plezy/services/plex_api_cache.dart';
 import 'package:plezy/services/plex_client.dart';
+import 'package:plezy/utils/platform_detector.dart';
 
 import '../test_helpers/backend_client_fixtures.dart';
 import '../test_helpers/media_items.dart';
@@ -31,6 +32,21 @@ void main() {
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
     debugDefaultTargetPlatformOverride = previousPlatformOverride;
+  });
+
+  test('Tizen has no os_media_controls: the manager makes no platform calls', () async {
+    TvDetectionService.debugSetTizenOverride(true);
+    addTearDown(() => TvDetectionService.debugSetTizenOverride(null));
+    final manager = MediaControlsManager();
+    addTearDown(manager.dispose);
+
+    await manager.setControlsEnabled(canPlayPause: true, canSeek: true, canStop: true);
+    await manager.updatePlaybackState(isPlaying: true, position: const Duration(seconds: 5), speed: 1, force: true);
+    await manager.setBackgroundMode(true);
+    await manager.clear();
+    await expectLater(manager.controlEvents, emitsDone);
+
+    expect(calls, isEmpty);
   });
 
   test('guest, anyone, and host capability snapshots advertise exact authority', () async {

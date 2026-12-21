@@ -89,4 +89,64 @@ void main() {
       expect(request.redactedUri, 'http://host/a.mkv?X-Plex-Token=REDACTED');
     });
   });
+
+  group('frontLoadAvplayQuery', () {
+    test('moves credentials, client, session and offset ahead of the rest, byte for byte', () {
+      const uri =
+          'https://plex.example/video/:/transcode/universal/start.mkv?path=%2Flibrary%2Fmetadata%2F1'
+          '&session=s1&X-Plex-Client-Profile-Extra=add-limitation%28a%3D1%29&X-Plex-Client-Identifier=c1'
+          '&X-Plex-Device-Name=Samsung%20TV&X-Plex-Token=t1&offset=30#frag';
+      expect(
+        frontLoadAvplayQuery(uri),
+        'https://plex.example/video/:/transcode/universal/start.mkv?session=s1&X-Plex-Client-Identifier=c1'
+        '&X-Plex-Token=t1&offset=30&path=%2Flibrary%2Fmetadata%2F1'
+        '&X-Plex-Client-Profile-Extra=add-limitation%28a%3D1%29&X-Plex-Device-Name=Samsung%20TV#frag',
+      );
+    });
+
+    test('keeps the token inside the limit of a long transcode URL', () {
+      final uri = 'http://h/start.mkv?X-Plex-Client-Profile-Extra=${'x' * 2100}&X-Plex-Token=t1';
+      final fitted = frontLoadAvplayQuery(uri);
+      expect(fitted.indexOf('X-Plex-Token=t1'), lessThan(avplayUrlLimit));
+      expect(fitted.length, uri.length);
+    });
+
+    test('leaves URLs without those keys or without a query untouched', () {
+      expect(
+        frontLoadAvplayQuery('http://jf/Videos/1/stream?Static=true&api_key=k'),
+        'http://jf/Videos/1/stream?api_key=k&Static=true',
+      );
+      expect(frontLoadAvplayQuery('http://h/a.mkv?a=1&b=2'), 'http://h/a.mkv?a=1&b=2');
+      expect(frontLoadAvplayQuery('/opt/media/a.mkv'), '/opt/media/a.mkv');
+    });
+  });
+
+  group('fitAvplayUrl', () {
+    test('returns a URL within the limit unchanged apart from the front-loaded keys', () {
+      const uri = 'http://h/start.mkv?a=1&X-Plex-Token=t1&X-Plex-Device-Name=TV';
+      final dropped = <String>[];
+      expect(fitAvplayUrl(uri, dropped: dropped), 'http://h/start.mkv?X-Plex-Token=t1&a=1&X-Plex-Device-Name=TV');
+      expect(dropped, isEmpty);
+    });
+
+    test('drops whole identity parameters, least needed first, until the URL fits', () {
+      final extra = 'x' * (avplayUrlLimit - 128);
+      final uri =
+          'http://h/start.mkv?X-Plex-Client-Profile-Extra=$extra&X-Plex-Product=Plezy&X-Plex-Device=QE65S95F'
+          '&X-Plex-Device-Name=Samsung%20TV&X-Plex-Model=standalone&X-Plex-Token=t1&offset=30';
+      final dropped = <String>[];
+      final fitted = fitAvplayUrl(uri, dropped: dropped);
+      expect(fitted.length, lessThanOrEqualTo(avplayUrlLimit));
+      expect(dropped, ['x-plex-device-name', 'x-plex-model']);
+      expect(fitted, startsWith('http://h/start.mkv?X-Plex-Token=t1&offset=30&X-Plex-Client-Profile-Extra='));
+      expect(fitted, endsWith('&X-Plex-Product=Plezy&X-Plex-Device=QE65S95F'));
+    });
+
+    test('never cuts a parameter it cannot drop', () {
+      final uri = 'http://h/start.mkv?X-Plex-Client-Profile-Extra=${'x' * avplayUrlLimit}&X-Plex-Token=t1';
+      final fitted = fitAvplayUrl(uri);
+      expect(fitted.length, uri.length);
+      expect(fitted, startsWith('http://h/start.mkv?X-Plex-Token=t1&'));
+    });
+  });
 }

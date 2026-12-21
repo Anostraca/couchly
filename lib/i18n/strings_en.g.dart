@@ -168,6 +168,9 @@ class Translations$auth$en {
 	/// en: 'Scan this QR code to sign in'
 	String get scanQRToSignIn => 'Scan this QR code to sign in';
 
+	/// en: 'Or go to plex.tv/link and enter this code'
+	String get plexLinkCode => 'Or go to plex.tv/link and enter this code';
+
 	/// en: 'Waiting for authentication... Sign in from your browser.'
 	String get waitingForAuth => 'Waiting for authentication...\nSign in from your browser.';
 
@@ -758,9 +761,6 @@ class Translations$settings$en {
 
 	/// en: 'Default Quality on Remote Connections'
 	String get remoteQualityTitle => 'Default Quality on Remote Connections';
-
-	/// en: 'Automatic (1080p on remote, Original on LAN)'
-	String get remoteQualityAutomatic => 'Automatic (1080p on remote, Original on LAN)';
 
 	/// en: 'TrueHD Passthrough'
 	String get tizenTrueHdPassthrough => 'TrueHD Passthrough';
@@ -8229,6 +8229,7 @@ extension on Translations {
 			'auth.authenticate' => 'Authenticate',
 			'auth.authenticationTimeout' => 'Authentication timed out. Please try again.',
 			'auth.scanQRToSignIn' => 'Scan this QR code to sign in',
+			'auth.plexLinkCode' => 'Or go to plex.tv/link and enter this code',
 			'auth.waitingForAuth' => 'Waiting for authentication...\nSign in from your browser.',
 			'auth.useBrowser' => 'Use browser',
 			'auth.or' => 'or',
@@ -8440,7 +8441,6 @@ extension on Translations {
 			'settings.cellularQualityTitle' => 'Default Quality on Cellular',
 			'settings.cellularQualitySameAsDefault' => 'Same as Default Quality',
 			'settings.remoteQualityTitle' => 'Default Quality on Remote Connections',
-			'settings.remoteQualityAutomatic' => 'Automatic (1080p on remote, Original on LAN)',
 			'settings.tizenTrueHdPassthrough' => 'TrueHD Passthrough',
 			'settings.tizenTrueHdPassthroughDescription' => 'Send Dolby TrueHD to the soundbar as is. Only if your TV and soundbar accept TrueHD from apps; otherwise it is converted to Dolby Digital Plus',
 			'settings.directPlayCoveredQuality' => 'Play Smaller Videos at Original Quality',

@@ -23,7 +23,8 @@ mkdir -p "$STAGE"
 cp -R "$HERE/src/." "$STAGE/"
 
 if [ -f "$MEDIA" ]; then
-  cp "$MEDIA" "$STAGE/media.json"
+  # find_test_media.py writes {"slots": ...}; the app reads {"items": [...]}.
+  python3 -I "$HERE/../media_items.py" "$MEDIA" "$STAGE/media.json"
   echo "media: $(basename "$MEDIA") (secret list, URLs not printed)"
 else
   cp "$HERE/../fallback-media.json" "$STAGE/media.json"

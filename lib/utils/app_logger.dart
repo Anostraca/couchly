@@ -39,6 +39,9 @@ class MemoryLogOutput {
   static final ListQueue<LogEntry> _logs = ListQueue<LogEntry>();
   static int _currentSize = 0;
 
+  /// Extra sink that sees every stored entry (the Tizen log collector); null when unused.
+  static void Function(LogEntry entry)? listener;
+
   /// Append [entry], evicting the oldest entries once the buffer exceeds
   /// [maxLogSizeBytes] — O(1) with ListQueue.
   static void add(LogEntry entry) {
@@ -47,6 +50,7 @@ class MemoryLogOutput {
     while (_currentSize > maxLogSizeBytes && _logs.isNotEmpty) {
       _currentSize -= _logs.removeFirst().estimatedSize;
     }
+    listener?.call(entry);
   }
 
   static List<LogEntry> getLogs() => _logs.toList().reversed.toList();

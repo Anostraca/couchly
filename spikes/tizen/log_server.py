@@ -69,14 +69,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path.split("?")[0] != "/log":
-            return self._send(404, b'{"ok":false}')
-        length = int(self.headers.get("Content-Length") or 0)
-        if length <= 0 or length > MAX_BODY:
-            return self._send(413, b'{"ok":false,"error":"size"}')
+            return self._reject(404, "path")
+        body = self._read_body()
+        if body is None:
+            return self._reject(413, "size")
         try:
-            data = json.loads(self.rfile.read(length).decode("utf-8"))
+            data = json.loads(body.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
-            return self._send(400, b'{"ok":false,"error":"json"}')
+            return self._reject(400, "json")
         records = data if isinstance(data, list) else [data]
         now = dt.datetime.now()
         for raw in records:
@@ -91,6 +91,30 @@ class Handler(BaseHTTPRequestHandler):
                 fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
             print(summary(rec), flush=True)
         self._send(200)
+
+    def _read_body(self):
+        """Body of a Content-Length or chunked request (dart:io sends chunked without a length)."""
+        if "chunked" in (self.headers.get("Transfer-Encoding") or "").lower():
+            body = b""
+            while True:
+                size = int(self.rfile.readline().split(b";")[0].strip() or b"0", 16)
+                if size == 0:
+                    self.rfile.readline()
+                    return body or None
+                body += self.rfile.read(size)
+                self.rfile.readline()
+                if len(body) > MAX_BODY:
+                    return None
+        length = int(self.headers.get("Content-Length") or 0)
+        if length <= 0 or length > MAX_BODY:
+            return None
+        return self.rfile.read(length)
+
+    def _reject(self, code, reason):
+        # Say so: a silent reject looked exactly like an app that never sent anything.
+        print(f"{dt.datetime.now():%H:%M:%S} rejected {code} {reason} from {self.client_address[0]}", flush=True)
+        self.close_connection = True
+        return self._send(code, ('{"ok":false,"error":"%s"}' % reason).encode())
 
     def log_message(self, fmt, *args):  # silence default access log (it would print paths)
         pass

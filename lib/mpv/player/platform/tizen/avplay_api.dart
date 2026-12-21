@@ -41,6 +41,9 @@ abstract class AvplayApi {
 
   /// Physical-pixel rect of the video plane inside the Flutter window.
   Future<void> setDisplayGeometry(int playerId, int x, int y, int width, int height);
+
+  /// Part of the frame the plane shows, as fractions of the frame (cover and zoom).
+  Future<void> setVideoSourceArea(int playerId, double x, double y, double width, double height);
 }
 
 /// [AvplayApi] over the vendored `video_player_avplay_plezy` plugin.
@@ -110,6 +113,10 @@ class PluginAvplayApi implements AvplayApi {
 
   @override
   Future<void> setSilentSubtitle(int playerId, bool silent) => _plugin.setSilentSubtitle(playerId, silent);
+
+  @override
+  Future<void> setVideoSourceArea(int playerId, double x, double y, double width, double height) =>
+      _plugin.setVideoSourceArea(playerId, x, y, width, height);
 
   @override
   Future<void> setDisplayGeometry(int playerId, int x, int y, int width, int height) =>

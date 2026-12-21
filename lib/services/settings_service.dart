@@ -776,8 +776,8 @@ class SettingsService extends BaseSharedPreferencesService {
 
   /// Startup quality cap applied instead of [defaultQualityPreset] when the
   /// server is reached over a remote or relay connection (#2064). Null =
-  /// follow [defaultQualityPreset]; on a Samsung TV null means the TV's own
-  /// remote cap (see `TizenQualityDefaults`). Read on the TV only: exported
+  /// follow [defaultQualityPreset] (see `TizenQualityDefaults`). Read on the
+  /// TV only: exported
   /// with the other quality presets, ignored when imported elsewhere.
   static const remoteQualityPreset = NullableEnumPref<TranscodeQualityPreset>(
     'remote_quality_preset',

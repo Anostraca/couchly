@@ -5,6 +5,7 @@
 #   scripts/tizen/build.sh --debug         # debug TPK
 #   scripts/tizen/build.sh --sign plezy-tv # sign with a named certificate profile
 #   scripts/tizen/build.sh --install       # build, then `sdb install` to $PLEZY_TV_HOST
+#   scripts/tizen/build.sh --collector http://192.168.1.80:8765  # send app logs to log_server.py
 #   scripts/tizen/build.sh -- --verbose    # anything after -- goes to flutter-tizen
 #
 # Always passes --dart-define=TIZEN_BUILD=true: flutter-tizen reports
@@ -20,6 +21,7 @@ ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 mode=release
 install=false
 sign_profile=""
+collector=""
 extra=()
 
 while [ $# -gt 0 ]; do
@@ -30,6 +32,10 @@ while [ $# -gt 0 ]; do
     --install) install=true ;;
     --sign)
       sign_profile="${2:?--sign needs a certificate profile name}"
+      shift
+      ;;
+    --collector)
+      collector="${2:?--collector needs a URL such as http://192.168.1.80:8765}"
       shift
       ;;
     --)
@@ -74,6 +80,8 @@ defines=(--dart-define=TIZEN_BUILD=true)
 if commit="$(git rev-parse HEAD 2>/dev/null)"; then
   defines+=("--dart-define=GIT_COMMIT=$commit")
 fi
+# Debug aid: the TV has no readable system log, so the app can post its log to spikes/tizen/log_server.py.
+[ -n "$collector" ] && defines+=("--dart-define=TIZEN_LOG_COLLECTOR=$collector")
 
 args=(build tpk --device-profile tv --target-arch arm "--$mode" "${defines[@]}")
 [ -n "$sign_profile" ] && args+=(--security-profile "$sign_profile")

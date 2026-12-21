@@ -131,4 +131,10 @@ class FakeAvplayApi implements AvplayApi {
   @override
   Future<void> setDisplayGeometry(int playerId, int x, int y, int width, int height) async =>
       calls.add('geometry:$x,$y,${width}x$height');
+
+  @override
+  Future<void> setVideoSourceArea(int playerId, double x, double y, double width, double height) async => calls.add(
+    'source:${x.toStringAsFixed(3)},${y.toStringAsFixed(3)},'
+    '${width.toStringAsFixed(3)}x${height.toStringAsFixed(3)}',
+  );
 }

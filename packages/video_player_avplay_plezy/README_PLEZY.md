@@ -5,7 +5,8 @@ Plezy's fork of [`video_player_avplay`](https://pub.dev/packages/video_player_av
 
 - Upstream version: **0.8.24** (published on pub.dev 2026-12-04), vendored 2026-12-21 from the pub.dev
   archive. Newest version at that date; resolves with Dart 3.13 / Flutter 3.47.1.
-- Native side: Samsung PlusPlayer (`http(s)` URIs) and the CAPI `player_*` MediaPlayer (local files),
+- Native side: the CAPI `player_*` MediaPlayer (files and progressive `http(s)`, see Plezy changes) and Samsung
+  PlusPlayer (DASH),
   drawing on the TV's video overlay plane under the Flutter window. HDR10/HDR10+/HLG stay intact because
   Flutter never touches the frames.
 - Plezy does not use the upstream `VideoPlayerController`. `lib/mpv/player/platform/player_tizen.dart`
@@ -24,6 +25,13 @@ Plezy's fork of [`video_player_avplay`](https://pub.dev/packages/video_player_av
 | `plus_player.cc` `ParseVideoTrack/ParseAudioTrack/ParseSubtitleTrack` | Extra keys: `framerateNum`, `framerateDen`, `sampleRate`, `subtitleFormat`, `active` | Track picker labels, display/stat fps. Upstream Dart parsing ignores unknown keys. |
 | `plus_player.cc` `SetStreamingProperty` | `PLEZY_SILENT_SUBTITLE` = `TRUE`/`FALSE` calls PlusPlayer `SetSilentSubtitle` | Native subtitles off by default and when Plezy hides/deselects them. Rides on the existing pigeon call, so `messages.*` stay upstream's. |
 | `plus_player.cc` `OnPrepareDone` | A failed prepare sends an error event (`PrepareFailed`) | Upstream drops it silently and the open hangs until a watchdog fires. |
+| `video_player_tizen_plugin.cc` `Create` | `http(s)` goes to the CAPI `MediaPlayer` (the engine behind web AVPlay); PlusPlayer only for `formatHint: dash` or `playerOptions {"backend": "plusplayer"}` | PlusPlayer fails prepare on Plex MKV on Tizen 10 ("File format not supported"); the same files play in web AVPlay. |
+| `media_player.cc` `SeekTo`/`Play`/`GetPosition`, `Create` | A seek while the player is not playing (ready, paused) or while `player_start` settles is kept, reported done, and made once the position moves after `Play()` (polled every 150 ms, at most 6 s); `GetPosition` reports the kept target. `playerOptions {"startPosition": ms}` is such a seek | On the S95F `player_set_play_position` in those states blocked the platform thread for good (UI and video froze, audio went on); seeks during playback complete in 0.1-2 s. |
+| `media_player.cc` `Pause`/`OnSeekCompleted`/`Play` | A pause the player refuses mid-seek is applied when the seek completes; a play cancels it | `player_pause` fails with "Function not implemented" while seeking, so the pause was lost. |
+| `media_player.cc` `GetTrackInfo`, `GetActiveTrackInfo` | `trackType` as a string, `mimetype` (fourCC), `sampleRate`, `active`; active tracks implemented | Same map shape as PlusPlayer, so the Dart bridge reads one format. |
+| `media_player.cc` `Create`, `SetStreamingProperty` | No subtitle callback at prepare; `PLEZY_SILENT_SUBTITLE` = `FALSE` registers it, `TRUE` removes it | With the callback registered, a seek in a file with an embedded text track stalled the CAPI player on the S95F after an empty subtitle update, then froze the UI. It never delivered a cue there. |
+| `media_player.cc` `SetStreamingProperty`, `lib/src/video_player_tizen.dart` `setVideoSourceArea` | `PLEZY_VIDEO_ROI` = `x,y,w,h` (fractions of the frame) calls `player_set_video_roi_area` | `PLAYER_DISPLAY_MODE_DST_ROI` stretches the frame over the display rect, so Plezy letterboxes by sizing the rect and crops (cover, zoom) through the source area. |
+| `tizen/src/plezy_file_log.*` (new), `log.h` | Every `LOG_*` line is also appended to `<app data>/native.log` while `native-log.on` exists there | dlog is off on retail TVs. Plezy's TV log collector (debug builds) creates the marker and ships the file, also after a crash. |
 | `lib/src/video_player_tizen.dart` | `getTrackMaps`, `getActiveTrackMaps`, `setSilentSubtitle` | Raw track maps (with the keys above) and the subtitle switch for Dart. |
 | `lib/src/plezy_api_version.dart` (new) | `checkAvplayApiVersion()` | The upstream controller's api-version guard, callable without the controller. |
 | `lib/plezy_avplay.dart` (new) | Library Plezy imports | Narrow surface: `VideoPlayerTizen`, `DataSource`, events, tracks, `Hole`. |

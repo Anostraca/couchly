@@ -21,7 +21,10 @@ class _StalledPlexAuthService extends PlexAuthService {
     : super.forTesting(http: MediaServerHttpClient(client: MockClient((_) async => http.Response('{}', 200))));
 
   @override
-  Future<Map<String, dynamic>> createPin() async => <String, dynamic>{'id': 1, 'code': 'ABCD'};
+  Future<Map<String, dynamic>> createPin({bool strong = true}) async {
+    lastPinStrong = strong;
+    return <String, dynamic>{'id': 1, 'code': 'ABCD'};
+  }
 
   @override
   String getAuthUrl(String pinCode) => 'https://app.plex.tv/auth#?code=$pinCode';
@@ -35,6 +38,9 @@ class _StalledPlexAuthService extends PlexAuthService {
     Duration maxBackoff = const Duration(seconds: 5),
   }) => Completer<String?>().future;
 }
+
+/// `strong` of the last PIN the flow asked for.
+bool? lastPinStrong;
 
 /// The channel every `url_launcher` platform implementation talks to; a
 /// recorded call means the flow tried to leave the app for a browser.
@@ -119,6 +125,22 @@ void main() {
     expect(launched.single, startsWith('https://app.plex.tv/auth'));
     expect(find.text(t.auth.waitingForAuth), findsOneWidget);
     expect(find.byType(QrImageView), findsNothing);
+  });
+
+  testWidgets('a Samsung TV shows the plex.tv/link code next to the QR', (tester) async {
+    TvDetectionService.debugSetTizenOverride(true);
+    addTearDown(() => TvDetectionService.debugSetTizenOverride(null));
+    await pumpFlow(tester);
+
+    await tester.tap(find.text(t.auth.showQRCode));
+    await tester.pump();
+    await tester.pump();
+
+    expect(lastPinStrong, isFalse);
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(find.text(t.auth.plexLinkCode), findsOneWidget);
+    expect(find.text('ABCD'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the QR button is unaffected off a car', (tester) async {

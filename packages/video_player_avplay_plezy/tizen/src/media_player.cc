@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <sstream>
+#include <variant>
 
 #include "log.h"
 #include "plezy_redact.h"
@@ -72,6 +73,14 @@ MediaPlayer::MediaPlayer(flutter::BinaryMessenger *messenger,
     : VideoPlayer(messenger, flutter_view) {}
 
 MediaPlayer::~MediaPlayer() {
+  if (deferred_seek_source_ != 0) {
+    g_source_remove(deferred_seek_source_);
+    deferred_seek_source_ = 0;
+  }
+  if (pause_after_seek_source_ != 0) {
+    g_source_remove(pause_after_seek_source_);
+    pause_after_seek_source_ = 0;
+  }
   if (player_) {
     player_stop(player_);
     player_unprepare(player_);
@@ -97,6 +106,9 @@ int64_t MediaPlayer::Create(const std::string &uri,
     return -1;
   }
   url_ = uri;
+  const int64_t start_position = flutter_common::GetValue(
+      create_message.player_options(), "startPosition", (int64_t)0);
+  deferred_seek_ = start_position > 0 ? start_position : -1;
 
   int ret = player_create(&player_);
   if (ret != PLAYER_ERROR_NONE) {
@@ -197,12 +209,11 @@ int64_t MediaPlayer::Create(const std::string &uri,
     return -1;
   }
 
-  ret = player_set_subtitle_updated_cb(player_, OnSubtitleUpdated, this);
-  if (ret != PLAYER_ERROR_NONE) {
-    LOG_ERROR("[MediaPlayer] player_set_subtitle_updated_cb failed : %s.",
-              get_error_message(ret));
-    return -1;
-  }
+  // Plezy: no subtitle callback until native subtitles are shown
+  // (PLEZY_SILENT_SUBTITLE). On the S95F, with it registered, a seek in a file
+  // with an embedded text track stalled the player for good after an empty
+  // subtitle update (no more buffering or seek-completed events, then the UI
+  // froze); it never delivered a cue either.
 
   ret = player_prepare_async(player_, OnPrepared, this);
   if (ret != PLAYER_ERROR_NONE) {
@@ -244,8 +255,11 @@ bool MediaPlayer::Play() {
     LOG_ERROR("[MediaPlayer] Player not ready.");
     return false;
   }
+  // Plezy: a play after a deferred pause cancels it.
+  pause_after_seek_ = false;
   if (state == PLAYER_STATE_PLAYING) {
     LOG_INFO("[MediaPlayer] Player already playing.");
+    SendIsPlayingState(true);
     return true;
   }
   ret = player_start(player_);
@@ -254,11 +268,45 @@ bool MediaPlayer::Play() {
     return false;
   }
   SendIsPlayingState(true);
+  // Plezy: a seek kept while the player was not running (see SeekTo) is done
+  // once the position moves.
+  if (deferred_seek_ >= 0 && deferred_seek_source_ == 0) {
+    deferred_seek_ticks_ = 0;
+    deferred_seek_from_ = -1;
+    player_get_play_position(player_, &deferred_seek_from_);
+    deferred_seek_source_ =
+        g_timeout_add(kDeferredSeekPollMs, OnDeferredSeekTick, this);
+  }
   return true;
+}
+
+gboolean MediaPlayer::OnDeferredSeekTick(gpointer user_data) {
+  MediaPlayer *self = static_cast<MediaPlayer *>(user_data);
+  int position = 0;
+  player_get_play_position(self->player_, &position);
+  if (position == self->deferred_seek_from_ &&
+      ++self->deferred_seek_ticks_ < kDeferredSeekMaxTicks) {
+    return G_SOURCE_CONTINUE;
+  }
+  self->deferred_seek_source_ = 0;
+  const int64_t target = self->deferred_seek_;
+  self->deferred_seek_ = -1;
+  if (target >= 0) {
+    LOG_INFO("[MediaPlayer] Deferred seek to %lld (playing at %d).", target,
+             position);
+    if (!self->SeekTo(target, nullptr)) {
+      LOG_ERROR("[MediaPlayer] Deferred seek to %lld failed.", target);
+    }
+  }
+  return G_SOURCE_REMOVE;
 }
 
 bool MediaPlayer::Pause() {
   LOG_INFO("[MediaPlayer] Player pausing.");
+  if (deferred_seek_source_ != 0) {
+    g_source_remove(deferred_seek_source_);
+    deferred_seek_source_ = 0;
+  }
 
   player_state_e state = PLAYER_STATE_NONE;
   int ret = player_get_state(player_, &state);
@@ -274,12 +322,28 @@ bool MediaPlayer::Pause() {
     return true;
   }
   ret = player_pause(player_);
+  if (ret != PLAYER_ERROR_NONE && is_seeking_) {
+    // Plezy: the player refuses a pause while it seeks; pause once it lands.
+    LOG_INFO("[MediaPlayer] Pause deferred until the seek completes.");
+    pause_after_seek_ = true;
+    SendIsPlayingState(false);
+    return true;
+  }
   if (ret != PLAYER_ERROR_NONE) {
     LOG_ERROR("[MediaPlayer] player_pause failed: %s.", get_error_message(ret));
     return false;
   }
   SendIsPlayingState(false);
   return true;
+}
+
+gboolean MediaPlayer::OnPauseAfterSeek(gpointer user_data) {
+  MediaPlayer *self = static_cast<MediaPlayer *>(user_data);
+  self->pause_after_seek_source_ = 0;
+  if (self->pause_after_seek_.exchange(false)) {
+    self->Pause();
+  }
+  return G_SOURCE_REMOVE;
 }
 
 bool MediaPlayer::SetLooping(bool is_looping) {
@@ -318,8 +382,57 @@ bool MediaPlayer::SetPlaybackSpeed(double speed) {
   return true;
 }
 
+void MediaPlayer::SetStreamingProperty(const std::string &type,
+                                       const std::string &value) {
+  if (type == "PLEZY_SILENT_SUBTITLE") {
+    const bool show = value != "TRUE";
+    if (show == subtitle_cb_set_) return;
+    int ret = show ? player_set_subtitle_updated_cb(player_, OnSubtitleUpdated,
+                                                    this)
+                   : player_unset_subtitle_updated_cb(player_);
+    if (ret != PLAYER_ERROR_NONE) {
+      LOG_ERROR("[MediaPlayer] Subtitle callback %s failed: %s.",
+                show ? "set" : "unset", get_error_message(ret));
+      return;
+    }
+    subtitle_cb_set_ = show;
+    LOG_INFO("[MediaPlayer] Native subtitles %s.", show ? "on" : "off");
+    return;
+  }
+  if (type != "PLEZY_VIDEO_ROI") {
+    LOG_INFO("[MediaPlayer] Streaming property %s ignored.", type.c_str());
+    return;
+  }
+  double x = 0.0, y = 0.0, width = 1.0, height = 1.0;
+  if (sscanf(value.c_str(), "%lf,%lf,%lf,%lf", &x, &y, &width, &height) != 4 ||
+      width <= 0.0 || height <= 0.0) {
+    LOG_ERROR("[MediaPlayer] Bad video ROI: %s.", value.c_str());
+    return;
+  }
+  int ret = player_set_video_roi_area(player_, x, y, width, height);
+  if (ret != PLAYER_ERROR_NONE) {
+    LOG_ERROR("[MediaPlayer] player_set_video_roi_area failed: %s.",
+              get_error_message(ret));
+  }
+}
+
 bool MediaPlayer::SeekTo(int64_t position, SeekCompletedCallback callback) {
   LOG_INFO("[MediaPlayer] position: %lld.", position);
+
+  // Plezy: on the S95F a seek while paused, or while player_start settles,
+  // blocked the calling platform thread for good (UI and video froze, audio
+  // went on); seeks during playback complete. Keep such a seek, report it
+  // done, and make it once playback runs (Play()).
+  player_state_e state = PLAYER_STATE_NONE;
+  player_get_state(player_, &state);
+  if (state != PLAYER_STATE_PLAYING || deferred_seek_source_ != 0) {
+    LOG_INFO("[MediaPlayer] Seek to %lld deferred (state %d).", position,
+             state);
+    deferred_seek_ = position;
+    if (callback) callback();
+    SendSeekCompleted();
+    return true;
+  }
 
   if (is_seeking_) {
     LOG_ERROR("[MediaPlayer] Seek is already in progress.");
@@ -337,10 +450,12 @@ bool MediaPlayer::SeekTo(int64_t position, SeekCompletedCallback callback) {
               get_error_message(ret));
     return false;
   }
+  LOG_INFO("[MediaPlayer] Seek to %lld requested.", position);
   return true;
 }
 
 int64_t MediaPlayer::GetPosition() {
+  if (deferred_seek_ >= 0) return deferred_seek_;
   int position = 0;
   int ret = player_get_play_position(player_, &position);
   if (ret != PLAYER_ERROR_NONE) {
@@ -521,10 +636,15 @@ flutter::EncodableList MediaPlayer::GetTrackInfo(std::string track_type) {
     return {};
   }
 
+  // Plezy: the track the player is using, for the "active" flag.
+  int current_index = -1;
+  player_get_current_track(player_, type, &current_index);
+
   flutter::EncodableList trackSelections = {};
   flutter::EncodableMap trackSelection = {};
-  trackSelection.insert(
-      {flutter::EncodableValue("trackType"), flutter::EncodableValue(type)});
+  // Plezy: same "trackType" strings as PlusPlayer (upstream sent the enum).
+  trackSelection.insert({flutter::EncodableValue("trackType"),
+                         flutter::EncodableValue(track_type)});
   if (type == PLAYER_STREAM_TYPE_VIDEO) {
     LOG_INFO("[MediaPlayer] video_count: %d", track_count);
 
@@ -555,6 +675,12 @@ flutter::EncodableList MediaPlayer::GetTrackInfo(std::string track_type) {
       trackSelection.insert_or_assign(
           flutter::EncodableValue("bitrate"),
           flutter::EncodableValue(video_track_info->bit_rate));
+      trackSelection.insert_or_assign(
+          flutter::EncodableValue("mimetype"),
+          flutter::EncodableValue(std::string(video_track_info->fourCC)));
+      trackSelection.insert_or_assign(
+          flutter::EncodableValue("active"),
+          flutter::EncodableValue(video_index == current_index));
 
       trackSelections.push_back(flutter::EncodableValue(trackSelection));
     }
@@ -589,6 +715,15 @@ flutter::EncodableList MediaPlayer::GetTrackInfo(std::string track_type) {
       trackSelection.insert_or_assign(
           flutter::EncodableValue("bitrate"),
           flutter::EncodableValue(audio_track_info->bit_rate));
+      trackSelection.insert_or_assign(
+          flutter::EncodableValue("mimetype"),
+          flutter::EncodableValue(std::string(audio_track_info->fourCC)));
+      trackSelection.insert_or_assign(
+          flutter::EncodableValue("sampleRate"),
+          flutter::EncodableValue(audio_track_info->sample_rate));
+      trackSelection.insert_or_assign(
+          flutter::EncodableValue("active"),
+          flutter::EncodableValue(audio_index == current_index));
 
       trackSelections.push_back(flutter::EncodableValue(trackSelection));
     }
@@ -614,12 +749,34 @@ flutter::EncodableList MediaPlayer::GetTrackInfo(std::string track_type) {
       trackSelection.insert_or_assign(
           flutter::EncodableValue("language"),
           flutter::EncodableValue(std::string(sub_track_info->language)));
+      trackSelection.insert_or_assign(
+          flutter::EncodableValue("mimetype"),
+          flutter::EncodableValue(std::string(sub_track_info->fourCC)));
+      trackSelection.insert_or_assign(
+          flutter::EncodableValue("active"),
+          flutter::EncodableValue(sub_index == current_index));
 
       trackSelections.push_back(flutter::EncodableValue(trackSelection));
     }
   }
 
   return trackSelections;
+}
+
+// Plezy: the playing video/audio/text tracks, as PlusPlayer reports them.
+flutter::EncodableList MediaPlayer::GetActiveTrackInfo() {
+  flutter::EncodableList active = {};
+  for (const char *type : {"video", "audio", "text"}) {
+    for (const flutter::EncodableValue &track : GetTrackInfo(type)) {
+      const auto *map = std::get_if<flutter::EncodableMap>(&track);
+      if (!map) continue;
+      auto it = map->find(flutter::EncodableValue("active"));
+      if (it != map->end() && it->second == flutter::EncodableValue(true)) {
+        active.push_back(track);
+      }
+    }
+  }
+  return active;
 }
 
 bool MediaPlayer::SetTrackSelection(int32_t track_id, std::string track_type) {
@@ -746,6 +903,10 @@ void MediaPlayer::OnSeekCompleted(void *user_data) {
     self->on_seek_completed_ = nullptr;
   }
   self->SendSeekCompleted();
+  // Plezy: a pause asked for during the seek, on the platform thread.
+  if (self->pause_after_seek_ && self->pause_after_seek_source_ == 0) {
+    self->pause_after_seek_source_ = g_idle_add(OnPauseAfterSeek, self);
+  }
 }
 
 void MediaPlayer::OnPlayCompleted(void *user_data) {

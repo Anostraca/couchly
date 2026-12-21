@@ -18,7 +18,8 @@ source "$REPO/scripts/tizen/env.sh"
 
 mkdir -p "$HERE/assets"
 if [ -f "$MEDIA" ]; then
-  cp "$MEDIA" "$HERE/assets/media.json"
+  # find_test_media.py writes {"slots": ...}; the app reads {"items": [...]}.
+  python3 -I "$HERE/../media_items.py" "$MEDIA" "$HERE/assets/media.json"
   echo "media: $(basename "$MEDIA") (secret list, URLs not printed)"
 else
   cp "$HERE/../fallback-media.json" "$HERE/assets/media.json"

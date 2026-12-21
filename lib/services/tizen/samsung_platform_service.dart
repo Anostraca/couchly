@@ -8,6 +8,7 @@ import 'package:plezy_tizen_platform/plezy_tizen_platform.dart';
 import '../../utils/app_logger.dart';
 import '../deep_links/deep_link_service.dart';
 import '../deep_links/tizen_app_control_link.dart';
+import 'tizen_log_collector.dart';
 
 /// Samsung Tizen TV integration: remote keys, screen saver during playback,
 /// app control deep links and a clean shutdown on the Exit key.
@@ -148,6 +149,13 @@ class SamsungPlatformService {
       event.physicalKey == PhysicalKeyboardKey.exit || event.logicalKey == LogicalKeyboardKey.exit;
 
   bool _handleKey(KeyEvent event) {
+    // Collector builds only: which keys the remote really delivers (names and scan codes).
+    if (event is KeyDownEvent && TizenLogCollector.isActive) {
+      appLogger.i(
+        'Tizen key: ${event.logicalKey.debugName} logical=0x${event.logicalKey.keyId.toRadixString(16)} '
+        'physical=0x${event.physicalKey.usbHidUsage.toRadixString(16)}',
+      );
+    }
     if (!isExitKey(event)) return false;
     // Claim both edges: the embedder calls ui_app_exit() on an unhandled
     // Exit key-up, which would skip the teardown below.

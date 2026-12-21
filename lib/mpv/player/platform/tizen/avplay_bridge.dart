@@ -5,6 +5,7 @@ import 'package:video_player_avplay_plezy/plezy_avplay.dart' as avplay;
 
 import '../../../../utils/app_logger.dart';
 import 'avplay_api.dart';
+import 'avplay_display_fit.dart';
 import 'avplay_stream_request.dart';
 import 'avplay_transcode_seek.dart';
 
@@ -111,6 +112,13 @@ class AvplayBridge {
   bool _subtitlesVisible = true;
   bool _mode4k = true;
   ({int x, int y, int width, int height})? _videoRect;
+  // VideoFilterManager's box fit (0 contain, 1 cover, 2 fill) and zoom: the
+  // CAPI player stretches the frame over its rect, so both are applied here.
+  int _boxFitMode = 0;
+  double _videoZoom = 1.0;
+  // Frame size of the current file, once the player reports it.
+  ({int width, int height})? _videoSize;
+  bool _sourceCropped = false;
   Timer? _subtitleClearTimer;
 
   // ---------------------------------------------------------------------------
@@ -166,6 +174,14 @@ class AvplayBridge {
         return null;
       case 'setVideoRect':
         await _setVideoRect(args);
+        return null;
+      case 'setBoxFitMode':
+        _boxFitMode = (args['mode'] as num?)?.toInt() ?? 0;
+        await _applyVideoRect();
+        return null;
+      case 'setVideoZoom':
+        _videoZoom = (args['scale'] as num?)?.toDouble() ?? 1.0;
+        await _applyVideoRect();
         return null;
       case 'setVisible':
         return true;
@@ -250,11 +266,19 @@ class AvplayBridge {
     appLogger.i(
       '[AVPlay] $label ${request.redactedUri} start=${startMs ?? 0}ms offset=${_streamOffsetMs}ms play=$_wantPlay',
     );
+    final droppedKeys = <String>[];
+    final playerUri = fitAvplayUrl(request.uri, dropped: droppedKeys);
+    if (droppedKeys.isNotEmpty) {
+      appLogger.i('[AVPlay] URL shortened to ${playerUri.length} characters without ${droppedKeys.join(', ')}');
+    }
+    if (playerUri.length > avplayUrlLimit) {
+      appLogger.w('[AVPlay] URL has ${playerUri.length} characters; the player sends only $avplayUrlLimit');
+    }
 
     final isHttp = uri.startsWith('http://') || uri.startsWith('https://');
     final source = avplay.DataSource(
       sourceType: isHttp ? avplay.DataSourceType.network : avplay.DataSourceType.file,
-      uri: request.uri,
+      uri: playerUri,
       formatHint: _formatHint(uri),
       playerOptions: {'startPosition': ?startMs},
       streamingProperty: isHttp
@@ -286,6 +310,8 @@ class AvplayBridge {
       return;
     }
     _playerId = playerId;
+    // A new native player shows the whole frame until told otherwise.
+    _sourceCropped = false;
     _eventSubscription = _api
         .events(playerId)
         .listen(
@@ -320,6 +346,7 @@ class AvplayBridge {
     _videoTracks = const [];
     _audioTracks = const [];
     _textTracks = const [];
+    _videoSize = null;
     _aid = null;
     _sid = 'no';
     _transcode = null;
@@ -474,6 +501,9 @@ class AvplayBridge {
     }
 
     await _refreshTracks(generation, playerId, initial: !restart);
+    if (generation != _generation) return;
+    _updateVideoSize(event);
+    await _guard(_applyVideoRect);
     if (generation != _generation) return;
     if (restart) {
       await _restoreNativeSubtitle(generation, playerId);
@@ -934,12 +964,43 @@ class AvplayBridge {
     await _applyVideoRect();
   }
 
+  void _updateVideoSize(avplay.VideoEvent event) {
+    final size = event.size;
+    if (size != null && size.width > 0 && size.height > 0) {
+      _videoSize = (width: size.width.round(), height: size.height.round());
+      return;
+    }
+    final video = _videoTracks.firstOrNull;
+    final width = (video?['width'] as num?)?.toInt() ?? 0;
+    final height = (video?['height'] as num?)?.toInt() ?? 0;
+    if (width > 0 && height > 0) _videoSize = (width: width, height: height);
+  }
+
   Future<void> _applyVideoRect() async {
     final rect = _videoRect;
     final playerId = _playerId;
     if (rect == null || playerId == null) return;
+    final size = _videoSize;
+    final fit = AvplayDisplayFit.compute(
+      area: rect,
+      videoWidth: size?.width ?? 0,
+      videoHeight: size?.height ?? 0,
+      boxFitMode: _boxFitMode,
+      zoom: _videoZoom,
+    );
+    final dest = fit.destination;
     // Errors propagate: Video routes a rejected rect to the error stream.
-    await _api.setDisplayGeometry(playerId, rect.x, rect.y, rect.width, rect.height);
+    await _api.setDisplayGeometry(playerId, dest.x, dest.y, dest.width, dest.height);
+    if (fit.cropsSource || _sourceCropped) {
+      final source = fit.source;
+      try {
+        await _api.setVideoSourceArea(playerId, source.x, source.y, source.width, source.height);
+        _sourceCropped = fit.cropsSource;
+      } catch (error) {
+        // Without a source crop, cover and zoom show the whole frame letterboxed.
+        _logUnsupportedOnce('video source crop ($error)');
+      }
+    }
   }
 
   Future<Map<String, Object?>> _stats() async {

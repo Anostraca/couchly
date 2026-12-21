@@ -152,9 +152,11 @@ class PlexAuthService {
     return false;
   }
 
-  Future<Map<String, dynamic>> createPin() async {
+  ///
+  /// [strong] false gives the short code that plex.tv/link accepts (typed on a TV).
+  Future<Map<String, dynamic>> createPin({bool strong = true}) async {
     final response = await _http.post(
-      '$_plexApiBase/pins?strong=true',
+      '$_plexApiBase/pins?strong=$strong',
       headers: _getCommonHeaders(),
       timeout: MediaServerTimeouts.plexTvReceive,
     );

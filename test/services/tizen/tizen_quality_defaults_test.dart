@@ -18,9 +18,9 @@ void main() {
     remoteDefault: TizenQualityDefaults.remoteDefault(saved: saved, generalDefault: general, isTizen: tizen),
   );
 
-  test('TV: LAN plays Original, remote gets the TV cap', () {
+  test('TV: Original on the LAN and remotely when nothing is saved', () {
     expect(resolve(remote: false, tizen: true), TranscodeQualityPreset.original);
-    expect(resolve(remote: true, tizen: true), TizenQualityDefaults.tizenRemoteCap);
+    expect(resolve(remote: true, tizen: true), TranscodeQualityPreset.original);
   });
 
   test('a saved remote preference wins on the TV', () {
@@ -55,7 +55,7 @@ void main() {
     );
   });
 
-  test('a general cap the user chose is not raised by the TV cap', () {
+  test('a general cap the user chose also applies remotely', () {
     expect(
       resolve(remote: true, general: TranscodeQualityPreset.p720_2mbps, tizen: true),
       TranscodeQualityPreset.p720_2mbps,

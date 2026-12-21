@@ -48,6 +48,7 @@ import 'widgets/settings_builder.dart';
 import 'utils/iphone_duo.dart';
 import 'utils/platform_detector.dart';
 import 'services/tizen/samsung_platform_service.dart';
+import 'services/tizen/tizen_log_collector.dart';
 import 'utils/pointer_scroll_axis.dart';
 import 'services/apple_tv_remote_touch_service.dart';
 import 'services/discord_rpc_service.dart';
@@ -153,7 +154,10 @@ void _registerTvosPlatformPlugins() {
 
 void main() {
   final binding = PlezyWidgetsBinding.ensureInitialized();
-  if (PlatformDetector.isTizen()) TizenRemoteKeys.install();
+  if (PlatformDetector.isTizen()) {
+    TizenLogCollector.install(); // only with --dart-define=TIZEN_LOG_COLLECTOR (TVs have no readable log)
+    TizenRemoteKeys.install();
+  }
   if (agentControlEnabled) AgentControlService.instance.register();
   AndroidExitDiagnostics.markStartupPhase(AndroidStartupPhase.dartMain);
   // Keep the accessibility tree available to Maestro and other UI automation

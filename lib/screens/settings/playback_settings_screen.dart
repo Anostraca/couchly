@@ -708,9 +708,9 @@ class PlaybackSettingsScreen extends StatelessWidget {
     pref: SettingsService.remoteQualityPreset,
     icon: Symbols.public_rounded,
     title: t.settings.remoteQualityTitle,
-    subtitleBuilder: (p) => p == null ? t.settings.remoteQualityAutomatic : qualityPresetLabel(p),
+    subtitleBuilder: (p) => p == null ? t.settings.cellularQualitySameAsDefault : qualityPresetLabel(p),
     options: [
-      DialogOption<TranscodeQualityPreset?>(value: null, title: t.settings.remoteQualityAutomatic),
+      DialogOption<TranscodeQualityPreset?>(value: null, title: t.settings.cellularQualitySameAsDefault),
       ...TranscodeQualityPreset.displayOrder.map(
         (p) => DialogOption<TranscodeQualityPreset?>(value: p, title: qualityPresetLabel(p)),
       ),

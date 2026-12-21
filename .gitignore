@@ -79,5 +79,6 @@ server/Caddyfile
 # Tizen spikes: secret test media lists (Plex tokens) and build outputs
 spikes/tizen/**/test-media*.json
 spikes/tizen/avplay-web/build/
+spikes/tizen/web-probe/build/
 spikes/tizen/flutter-avplay/build/
 spikes/tizen/flutter-avplay/assets/media.json

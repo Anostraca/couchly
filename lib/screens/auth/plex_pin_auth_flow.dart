@@ -78,6 +78,8 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
   bool _isPolling = false;
   bool _useQr = false;
   String? _qrAuthUrl;
+  // Samsung TV: short PIN shown next to the QR for plex.tv/link.
+  String? _linkCode;
   int _attemptId = 0;
   String? _errorMessage;
 
@@ -125,7 +127,8 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
     });
 
     try {
-      final pinData = await svc.createPin();
+      final useLinkCode = PlatformDetector.isTizen();
+      final pinData = await svc.createPin(strong: !useLinkCode);
       if (!_isCurrentAttempt(attemptId)) return;
       final pinId = pinData['id'] as int;
       final pinCode = pinData['code'] as String;
@@ -133,7 +136,10 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
 
       if (!_isCurrentAttempt(attemptId)) return;
       if (resolvedUseQr) {
-        setState(() => _qrAuthUrl = url);
+        setState(() {
+          _qrAuthUrl = url;
+          _linkCode = useLinkCode ? pinCode : null;
+        });
       } else {
         final uri = Uri.parse(url);
         try {
@@ -227,7 +233,8 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
     if (_isPolling) {
       final isDesktop = MediaQuery.sizeOf(context).width > 700;
       if (_useQr && _qrAuthUrl != null) {
-        return _buildQr(theme, isDesktop ? 300 : 200);
+        // Samsung TV: 540 logical px tall, with the link code under the QR.
+        return _buildQr(theme, PlatformDetector.isTizen() ? 150 : (isDesktop ? 300 : 200));
       }
       return _buildBrowserWaiting(theme);
     }
@@ -269,32 +276,24 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
   }
 
   Widget _buildQr(ThemeData theme, double qrSize) {
+    final hintStyle = theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.7));
+    final linkCode = _linkCode;
     return Column(
       mainAxisSize: .min,
       children: [
-        Text(
-          t.auth.scanQRToSignIn,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.7)),
-        ),
+        Text(t.auth.scanQRToSignIn, textAlign: TextAlign.center, style: hintStyle),
         const SizedBox(height: 24),
-        Center(
-          // Tight SizedBox so ancestors that measure intrinsics (e.g.
-          // SliverFillRemaining with hasScrollBody: false) never recurse into
-          // QrImageView's internal LayoutBuilder, which doesn't support them.
-          child: SizedBox.square(
-            dimension: qrSize,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(tokens(context).radiusMd),
-              child: QrImageView(
-                data: _qrAuthUrl!,
-                size: qrSize,
-                version: QrVersions.auto,
-                backgroundColor: Colors.white,
-              ),
-            ),
+        _buildQrImage(qrSize),
+        if (linkCode != null) ...[
+          // Samsung TV: the plex.tv/link code under the QR, typed on any device.
+          const SizedBox(height: 16),
+          Text(t.auth.plexLinkCode, textAlign: TextAlign.center, style: hintStyle),
+          const SizedBox(height: 4),
+          Text(
+            linkCode,
+            style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, letterSpacing: 8),
           ),
-        ),
+        ],
         const SizedBox(height: 24),
         _buildRetryCancelRow(),
         if (_errorMessage != null) ...[
@@ -306,6 +305,21 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
           ),
         ],
       ],
+    );
+  }
+
+  Widget _buildQrImage(double qrSize) {
+    return Center(
+      // Tight SizedBox so ancestors that measure intrinsics (e.g.
+      // SliverFillRemaining with hasScrollBody: false) never recurse into
+      // QrImageView's internal LayoutBuilder, which doesn't support them.
+      child: SizedBox.square(
+        dimension: qrSize,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(tokens(context).radiusMd),
+          child: QrImageView(data: _qrAuthUrl!, size: qrSize, version: QrVersions.auto, backgroundColor: Colors.white),
+        ),
+      ),
     );
   }
 

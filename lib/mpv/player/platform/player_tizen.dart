@@ -154,6 +154,20 @@ class PlayerTizen extends PlayerBase
     setSeekable(false);
   }
 
+  /// Box fit (0 contain, 1 cover, 2 fill): the bridge places the plane, the
+  /// CAPI player only stretches the frame over it.
+  @override
+  Future<void> setBoxFitMode(int mode) async {
+    if (disposed) return;
+    await invoke('setBoxFitMode', {'mode': mode});
+  }
+
+  @override
+  Future<void> setVideoZoom(double scale) async {
+    if (disposed) return;
+    await invoke('setVideoZoom', {'scale': scale});
+  }
+
   @override
   Future<void> seek(Duration position) async {
     await runSeek(position, () => invoke('seek', {'positionMs': sourcePositionFor(position).inMilliseconds}));

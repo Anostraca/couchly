@@ -548,6 +548,20 @@ class VideoPlayerTizen extends VideoPlayerPlatform {
     );
   }
 
+  /// Plezy: show only part of the frame ([x], [y], [width], [height] as
+  /// fractions of it), stretched over the display rect: cover and zoom.
+  /// CAPI MediaPlayer only (`player_set_video_roi_area`); same routing as
+  /// [setSilentSubtitle].
+  Future<void> setVideoSourceArea(int playerId, double x, double y, double width, double height) {
+    return _api.setStreamingProperty(
+      StreamingPropertyMessage(
+        playerId: playerId,
+        streamingPropertyType: 'PLEZY_VIDEO_ROI',
+        streamingPropertyValue: '$x,$y,$width,$height',
+      ),
+    );
+  }
+
   @override
   Stream<VideoEvent> videoEventsFor(int playerId) {
     return _eventChannelFor(playerId).receiveBroadcastStream().map((

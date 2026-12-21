@@ -6,8 +6,10 @@
 #define FLUTTER_PLUGIN_MEDIA_PLAYER_H_
 
 #include <flutter/plugin_registrar.h>
+#include <glib.h>
 #include <player.h>
 
+#include <atomic>
 #include <memory>
 #include <string>
 #include <utility>
@@ -36,11 +38,16 @@ class MediaPlayer : public VideoPlayer {
   bool SetVolume(double volume) override;
   bool SetPlaybackSpeed(double speed) override;
   bool SeekTo(int64_t position, SeekCompletedCallback callback) override;
+  // Plezy: PLEZY_VIDEO_ROI = "x,y,w,h" (fractions of the frame) crops the
+  // source for cover and zoom; other properties are PlusPlayer's.
+  void SetStreamingProperty(const std::string &type,
+                            const std::string &value) override;
   int64_t GetPosition() override;
   std::pair<int64_t, int64_t> GetDuration() override;
   void GetVideoSize(int32_t *width, int32_t *height) override;
   bool IsReady() override;
   flutter::EncodableList GetTrackInfo(std::string track_type) override;
+  flutter::EncodableList GetActiveTrackInfo() override;
   bool SetTrackSelection(int32_t track_id, std::string track_type) override;
   bool SetDisplayRotate(int64_t rotation) override;
   bool SetDisplayMode(int64_t display_mode) override;
@@ -59,6 +66,7 @@ class MediaPlayer : public VideoPlayer {
   void OnRestoreCompleted();
 
   static void OnPrepared(void *user_data);
+  // Plezy: completion of the start-position seek (logged only).
   static void OnBuffering(int percent, void *user_data);
   static void OnSeekCompleted(void *user_data);
   static void OnPlayCompleted(void *user_data);
@@ -77,6 +85,21 @@ class MediaPlayer : public VideoPlayer {
   bool is_buffering_ = false;
   SeekCompletedCallback on_seek_completed_;
   bool is_seeking_ = false;
+  // Plezy: a seek (or playerOptions["startPosition"], ms) kept while the
+  // player is not running, made once the position moves after Play(); -1 none.
+  // Plezy: subtitle callback registered (native subtitles shown).
+  bool subtitle_cb_set_ = false;
+  int64_t deferred_seek_ = -1;
+  static constexpr guint kDeferredSeekPollMs = 150;
+  static constexpr int kDeferredSeekMaxTicks = 40;
+  static gboolean OnDeferredSeekTick(gpointer user_data);
+  guint deferred_seek_source_ = 0;
+  int deferred_seek_ticks_ = 0;
+  int deferred_seek_from_ = -1;
+  // Plezy: a pause the player refused mid-seek, applied when the seek lands.
+  static gboolean OnPauseAfterSeek(gpointer user_data);
+  std::atomic<bool> pause_after_seek_{false};
+  std::atomic<guint> pause_after_seek_source_{0};
   std::string url_;
   player_state_e pre_state_;
   int64_t pre_playing_time_;

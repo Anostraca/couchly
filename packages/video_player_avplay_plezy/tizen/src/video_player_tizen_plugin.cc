@@ -144,7 +144,15 @@ ErrorOr<PlayerMessage> VideoPlayerTizenPlugin::Create(
   }
 
   std::unique_ptr<VideoPlayer> player = nullptr;
-  if (uri.substr(0, 4) == "http") {
+  // Plezy: progressive http(s) files go to the CAPI player (MMPlayer, the
+  // engine behind web AVPlay). PlusPlayer's default player rejects Plex MKV
+  // files on Tizen 10 ("File format not supported" / prepare failed). DASH and
+  // the playerOptions {"backend": "plusplayer"} keep PlusPlayer.
+  const bool is_dash = msg.format_hint() && *msg.format_hint() == "dash";
+  const bool wants_plus_player =
+      flutter_common::GetValue(msg.player_options(), "backend",
+                               std::string()) == "plusplayer";
+  if (uri.substr(0, 4) == "http" && (is_dash || wants_plus_player)) {
     player = std::make_unique<PlusPlayer>(
         plugin_registrar_->messenger(),
         FlutterDesktopPluginRegistrarGetView(registrar_ref_));

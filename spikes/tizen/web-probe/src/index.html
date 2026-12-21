@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Plezy Web Probe</title>
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #111;
+               font-family: sans-serif; color: #fff; }
+  /* AVPlay renders on a hardware plane below the web layer: the page must be transparent over it. */
+  body.playing { background: transparent; }
+  #av-player { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  .panel { position: absolute; background: rgba(0, 0, 0, 0.72); border-radius: 12px; padding: 12px 20px;
+           box-sizing: border-box; overflow: hidden; }
+  #left { left: 30px; top: 24px; width: 1040px; bottom: 24px; }
+  #right { left: 1090px; top: 24px; right: 30px; bottom: 24px; }
+  h1 { font-size: 40px; margin: 0 0 6px; }
+  h2 { font-size: 28px; margin: 10px 0 2px; color: #9cf; }
+  #verdict { font-size: 30px; font-weight: bold; margin: 4px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 23px; }
+  td { padding: 1px 6px; vertical-align: top; }
+  td.mark { width: 56px; font-weight: bold; }
+  td.lbl { width: 250px; white-space: nowrap; }
+  td.txt { word-break: break-all; color: #ddd; font-size: 19px; }
+  #t-av td.txt { font-size: 21px; }
+  tr.ok td.mark, .ok { color: #5f5; }
+  tr.no td.mark, .no { color: #f66; }
+  tr.info td.mark { color: #aaa; }
+  #pos { font-size: 34px; font-weight: bold; margin: 6px 0; }
+  #avlog { font-size: 19px; white-space: pre-wrap; color: #ccc; line-height: 1.25; }
+</style>
+</head>
+<body>
+<object id="av-player" type="application/avplayer"></object>
+<div id="left" class="panel">
+  <h1>Plezy Web Probe</h1>
+  <div id="verdict">running...</div>
+  <h2>Environment</h2><table id="t-env"></table>
+  <h2>WebAssembly</h2><table id="t-wasm"></table>
+  <h2>Graphics</h2><table id="t-gfx"></table>
+</div>
+<div id="right" class="panel">
+  <h2>AVPlay · Plex HLS transcode</h2>
+  <div id="pos">waiting...</div>
+  <table id="t-av"></table>
+  <h2>Log</h2>
+  <div id="avlog"></div>
+</div>
+<!-- Samsung TV webapis (avplay, productinfo). Resolved by the TV web runtime; 404 on desktop, harmless. -->
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+<script src="settings.js"></script>
+<script src="probe.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

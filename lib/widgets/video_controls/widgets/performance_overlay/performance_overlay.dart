@@ -181,16 +181,15 @@ class _PlayerPerformanceOverlayState extends State<PlayerPerformanceOverlay> {
   }
 
   Widget _buildTizenSection(TizenPlaybackSummary summary) {
-    final o = t.performanceOverlay;
-    return _buildSection(Symbols.tv_rounded, o.tvPlayback, [
-      _metric(o.mode, tizenModeLabel(summary.mode)),
+    return _buildSection(Symbols.tv_rounded, t.performanceOverlay.tvPlayback, [
+      _metric(t.performanceOverlay.mode, tizenModeLabel(summary.mode)),
       if (summary.videoCodec != null) _metric(t.fileInfo.video, summary.videoCodec!),
-      if (summary.dynamicRange != null) _metric(o.dynamicRange, summary.dynamicRange!),
+      if (summary.dynamicRange != null) _metric(t.performanceOverlay.dynamicRange, summary.dynamicRange!),
       if (summary.audioLabel != null) _metric(t.fileInfo.audio, summary.audioLabel!),
       if (summary.audioOutputLabel != null && summary.audioOutputLabel != summary.audioLabel)
-        _metric(o.audioOutput, summary.audioOutputLabel!),
-      for (final reason in summary.reasons) _metric(o.fallback, tizenReasonLabel(reason)),
-      if (summary.transcodeRefused) _metric(o.fallback, o.transcodeRefused),
+        _metric(t.performanceOverlay.audioOutput, summary.audioOutputLabel!),
+      for (final reason in summary.reasons) _metric(t.performanceOverlay.fallback, tizenReasonLabel(reason)),
+      if (summary.transcodeRefused) _metric(t.performanceOverlay.fallback, t.performanceOverlay.transcodeRefused),
     ]);
   }
 

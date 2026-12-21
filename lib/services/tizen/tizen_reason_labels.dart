@@ -6,17 +6,16 @@ import 'tizen_playback_policy.dart';
 String tizenReasonLabel(TizenFallbackReason reason) {
   final from = reason.from ?? '?';
   final to = reason.to ?? '?';
-  final s = t.tizenPlayback;
   return switch (reason.kind) {
-    TizenFallbackKind.container => s.container(from: from, to: to),
-    TizenFallbackKind.videoCodec => s.videoCodec(from: from, to: to),
-    TizenFallbackKind.resolution => s.resolution(from: from, to: to),
-    TizenFallbackKind.frameRate => s.frameRate(from: from, to: to),
-    TizenFallbackKind.dolbyVisionBaseLayer => s.dolbyVisionBaseLayer(from: from, to: to),
-    TizenFallbackKind.dolbyVisionTranscode => s.dolbyVisionTranscode(from: from, to: to),
-    TizenFallbackKind.audioCompatTrack => s.audioCompatTrack(from: from, to: to),
-    TizenFallbackKind.audioTranscode => s.audioTranscode(from: from, to: to),
-    TizenFallbackKind.subtitleBurnIn => s.subtitleBurnIn(from: from),
+    TizenFallbackKind.container => t.tizenPlayback.container(from: from, to: to),
+    TizenFallbackKind.videoCodec => t.tizenPlayback.videoCodec(from: from, to: to),
+    TizenFallbackKind.resolution => t.tizenPlayback.resolution(from: from, to: to),
+    TizenFallbackKind.frameRate => t.tizenPlayback.frameRate(from: from, to: to),
+    TizenFallbackKind.dolbyVisionBaseLayer => t.tizenPlayback.dolbyVisionBaseLayer(from: from, to: to),
+    TizenFallbackKind.dolbyVisionTranscode => t.tizenPlayback.dolbyVisionTranscode(from: from, to: to),
+    TizenFallbackKind.audioCompatTrack => t.tizenPlayback.audioCompatTrack(from: from, to: to),
+    TizenFallbackKind.audioTranscode => t.tizenPlayback.audioTranscode(from: from, to: to),
+    TizenFallbackKind.subtitleBurnIn => t.tizenPlayback.subtitleBurnIn(from: from),
   };
 }
 
