@@ -104,9 +104,13 @@ import '../widgets/tv_browse_rail.dart';
 import '../widgets/tv_spotlight_background.dart';
 import '../providers/account_preferences_controller.dart';
 import '../services/playback_track_preview.dart';
+import '../services/tizen/audio_languages.dart';
+import '../services/tizen/couchly_brand.dart';
+import '../widgets/tizen_audio_languages.dart';
 import '../utils/error_message_utils.dart';
 
 part 'media_detail/action_buttons.dart';
+part 'media_detail/audio_languages_status.dart';
 part 'media_detail/playback_tracks_status.dart';
 
 /// Ceiling for the detail hero's backdrop box, as a fraction of the window
@@ -3821,6 +3825,16 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
             ),
           ),
         ),
+        if (CouchlyBrand.active)
+          Positioned(
+            left: size.width * 0.60 + spotlightLeft,
+            right: spotlightLeft,
+            bottom: foregroundBottom + (_tvDetailActionSize + 6) * detailScale,
+            child: Align(
+              alignment: .bottomRight,
+              child: _buildTvAudioLanguagesStatus(context, metadata, tvScale: detailScale),
+            ),
+          ),
         Positioned(
           top: 0,
           left: 0,

@@ -5467,6 +5467,9 @@ class Translations$tizenPlayback$en {
 
 	/// en: 'These subtitles are images the TV can't draw, so the server burns them into the picture. HDR may be lost.'
 	String get burnInWarning => TranslationOverrides.string(_root.$meta, 'tizenPlayback.burnInWarning', {}) ?? 'These subtitles are images the TV can\'t draw, so the server burns them into the picture. HDR may be lost.';
+
+	/// en: 'Audio languages'
+	String get audioLanguages => TranslationOverrides.string(_root.$meta, 'tizenPlayback.audioLanguages', {}) ?? 'Audio languages';
 }
 
 // Path: photos
@@ -10363,6 +10366,7 @@ extension on Translations {
 			'tizenPlayback.audioTranscode' => ({required Object from, required Object to}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.audioTranscode', {'from': from, 'to': to}) ?? '${from} → ${to} (TV can\'t pass ${from})',
 			'tizenPlayback.subtitleBurnIn' => ({required Object from}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.subtitleBurnIn', {'from': from}) ?? '${from} subtitles burned in by the server (HDR may be lost)',
 			'tizenPlayback.burnInWarning' => TranslationOverrides.string(_root.$meta, 'tizenPlayback.burnInWarning', {}) ?? 'These subtitles are images the TV can\'t draw, so the server burns them into the picture. HDR may be lost.',
+			'tizenPlayback.audioLanguages' => TranslationOverrides.string(_root.$meta, 'tizenPlayback.audioLanguages', {}) ?? 'Audio languages',
 			'photos.errorContext' => TranslationOverrides.string(_root.$meta, 'photos.errorContext', {}) ?? 'photos',
 			'photos.emptyLibrary' => TranslationOverrides.string(_root.$meta, 'photos.emptyLibrary', {}) ?? 'This photo library is empty',
 			'photos.emptyAlbum' => TranslationOverrides.string(_root.$meta, 'photos.emptyAlbum', {}) ?? 'This album is empty',

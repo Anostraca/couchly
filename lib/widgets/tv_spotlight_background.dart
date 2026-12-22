@@ -8,6 +8,8 @@ import '../media/media_item.dart';
 import '../media/media_item_types.dart';
 import '../media/media_server_client.dart';
 import '../services/device_performance.dart';
+import '../services/tizen/audio_language_preview_loader.dart';
+import '../services/tizen/couchly_brand.dart';
 import '../utils/content_utils.dart';
 import '../utils/formatters.dart';
 import '../utils/layout_constants.dart';
@@ -21,6 +23,7 @@ import 'settings_builder.dart';
 import 'media_rating_badge.dart';
 import 'optimized_media_image.dart' show ClearLogoImage, blurArtwork;
 import 'rasterized_gradient.dart';
+import 'tizen_audio_languages.dart';
 
 class TvSpotlightBackground extends StatelessWidget {
   final MediaItem? item;
@@ -206,6 +209,7 @@ class TvSpotlightBackground extends StatelessWidget {
         _buildLogoOrTitle(context, media, title, width),
         SizedBox(height: _sectionGap(scale)),
         _buildMetadataLine(context, media),
+        ?_buildAudioLanguages(context, media),
         if (summary != null && summary.isNotEmpty) ...[
           SizedBox(height: _sectionGap(scale)),
           Text(
@@ -376,6 +380,29 @@ class TvSpotlightBackground extends StatelessWidget {
         Text(FittedMetadataLine.separator, maxLines: 1, style: textStyle),
         trailing,
       ],
+    );
+  }
+
+  /// Couchly only: the focused movie's or episode's audio languages, fetched
+  /// once focus settles (hub payloads carry no per-stream languages).
+  Widget? _buildAudioLanguages(BuildContext context, MediaItem media) {
+    final mediaClient = client;
+    if (!CouchlyBrand.active || !allowNetwork || mediaClient == null) return null;
+    if (!AudioLanguagePreviewLoader.supports(media)) return null;
+    final scale = _scale(context);
+    return Padding(
+      padding: EdgeInsets.only(top: _sectionGap(scale) * 0.6),
+      child: TizenSpotlightAudioLanguages(
+        item: media,
+        client: mediaClient,
+        textStyle: TextStyle(
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.86),
+          fontSize: _metadataFontSize(scale),
+          fontWeight: .w600,
+          letterSpacing: 0.1,
+          height: 1.25,
+        ),
+      ),
     );
   }
 

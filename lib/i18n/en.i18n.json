@@ -2300,7 +2300,8 @@
     "audioCompatTrack": "${from} → ${to} track (TV can't pass ${from})",
     "audioTranscode": "${from} → ${to} (TV can't pass ${from})",
     "subtitleBurnIn": "${from} subtitles burned in by the server (HDR may be lost)",
-    "burnInWarning": "These subtitles are images the TV can't draw, so the server burns them into the picture. HDR may be lost."
+    "burnInWarning": "These subtitles are images the TV can't draw, so the server burns them into the picture. HDR may be lost.",
+    "audioLanguages": "Audio languages"
   },
   "photos": {
     "errorContext": "photos",

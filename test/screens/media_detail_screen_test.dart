@@ -18,6 +18,8 @@ import 'package:plezy/media/media_hub.dart';
 import 'package:plezy/media/media_item.dart';
 import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/media/media_rating.dart';
+import 'package:plezy/media/media_part.dart';
+import 'package:plezy/media/media_stream.dart';
 import 'package:plezy/media/media_version.dart';
 import 'package:plezy/media/media_source_info.dart';
 import 'package:plezy/media/media_server_client.dart';
@@ -1406,6 +1408,148 @@ void main() {
       await tester.pump();
     }
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'detail_more');
+  });
+
+  group('Couchly audio languages', () {
+    Future<void> pumpShowDetail(WidgetTester tester) async {
+      await SettingsService.getInstance();
+      tester.view.physicalSize = const Size(1920, 1080);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final source = MediaSourceInfo(
+        videoUrl: '',
+        audioTracks: [
+          MediaAudioTrack(id: 101, index: 1, codec: 'eac3', languageCode: 'ces', channels: 6, selected: true),
+          MediaAudioTrack(id: 102, index: 2, codec: 'eac3', languageCode: 'eng', channels: 6, selected: false),
+        ],
+        subtitleTracks: const [],
+        chapters: const [],
+      );
+      // The hero episode's full metadata: Czech and English audio, the
+      // English one again in a second version, plus an undetermined track.
+      const version = MediaVersion(
+        id: 'v1',
+        videoResolution: '1080',
+        parts: [
+          MediaPart(
+            id: 'p1',
+            streams: [
+              MediaStream(id: '1', index: 1, kind: MediaStreamKind.audio, languageCode: 'ces'),
+              MediaStream(id: '2', index: 2, kind: MediaStreamKind.audio, languageCode: 'eng'),
+              MediaStream(id: '3', index: 3, kind: MediaStreamKind.audio, languageCode: 'und'),
+            ],
+          ),
+        ],
+      );
+      const version2 = MediaVersion(
+        id: 'v2',
+        videoResolution: '720',
+        parts: [
+          MediaPart(
+            id: 'p2',
+            streams: [MediaStream(id: '4', index: 1, kind: MediaStreamKind.audio, languageCode: 'eng')],
+          ),
+        ],
+      );
+      final show = testMediaItem(
+        id: 'show_1',
+        backend: MediaBackend.plex,
+        kind: MediaKind.show,
+        title: 'The Show',
+        serverId: 'server_1',
+        serverName: 'Server',
+      );
+      final season = testMediaItem(
+        id: 'season_1',
+        backend: MediaBackend.plex,
+        kind: MediaKind.season,
+        title: 'Season 1',
+        index: 1,
+        parentId: show.id,
+        serverId: show.serverId,
+        serverName: show.serverName,
+      );
+      final episode = testMediaItem(
+        id: 'episode_1',
+        backend: MediaBackend.plex,
+        kind: MediaKind.episode,
+        title: 'Pilot',
+        index: 1,
+        parentId: season.id,
+        parentIndex: season.index,
+        grandparentId: show.id,
+        grandparentTitle: show.title,
+        serverId: show.serverId,
+        serverName: show.serverName,
+        mediaVersions: const [version, version2],
+      );
+      final client = _FakeMediaServerClient(
+        show: show,
+        childrenByParent: {
+          show.id: [season],
+          season.id: [episode],
+        },
+        mediaSourcesById: {episode.id: source},
+      );
+      final provider = testMultiServer(clients: [client]).provider;
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: ChangeNotifierProvider<MultiServerProvider>.value(
+            value: provider,
+            child: MaterialApp(
+              theme: monoTheme(MonoPalette.dark),
+              home: withProfileNavigationScope(
+                child: SizedBox(width: 1920, height: 1080, child: MediaDetailScreen(metadata: show)),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    testWidgets('TV detail on Tizen names the hero episode audio languages above the track status', (tester) async {
+      TvDetectionService.debugSetTizenOverride(true);
+      addTearDown(() => TvDetectionService.debugSetTizenOverride(null));
+      await pumpShowDetail(tester);
+
+      final languages = find.byKey(const ValueKey('audio_languages'));
+      expect(languages, findsOneWidget);
+      expect(tester.widget<Semantics>(languages).properties.label, 'Audio languages: Czech · English');
+      expect(find.text('Czech · English'), findsOneWidget);
+
+      // Right-aligned with the track status, just above it, outside the
+      // hero's text column.
+      final status = tester.getRect(find.byKey(const ValueKey('detail_playback_tracks')));
+      final rect = tester.getRect(languages);
+      expect(rect.right, closeTo(status.right, 1));
+      expect(rect.bottom, lessThanOrEqualTo(status.top));
+      expect(rect.left, greaterThan(1920 * 0.60));
+
+      // Display-only: RIGHT past the last action still stays on it.
+      tester.state<TvBrowseRailState>(find.byType(TvBrowseRail)).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pump();
+      for (var i = 0; i < 8; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump();
+      }
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'detail_more');
+    });
+
+    testWidgets('TV detail elsewhere keeps the track status alone', (tester) async {
+      await pumpShowDetail(tester);
+
+      expect(find.byKey(const ValueKey('detail_playback_tracks')), findsOneWidget);
+      expect(find.byKey(const ValueKey('audio_languages')), findsNothing);
+    });
   });
 
   group('saved-source detail prediction', () {

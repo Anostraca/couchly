@@ -2324,7 +2324,8 @@
     "audioCompatTrack": "${from} → ${to} stopa (TV nepropustí ${from})",
     "audioTranscode": "${from} → ${to} (TV nepropustí ${from})",
     "subtitleBurnIn": "Titulky ${from} vypálené serverem (HDR může být ztraceno)",
-    "burnInWarning": "Tyto titulky jsou obrázky, které TV neumí vykreslit, proto je server vypálí do obrazu. HDR může být ztraceno."
+    "burnInWarning": "Tyto titulky jsou obrázky, které TV neumí vykreslit, proto je server vypálí do obrazu. HDR může být ztraceno.",
+    "audioLanguages": "Jazyky zvuku"
   },
   "photos": {
     "errorContext": "fotky",

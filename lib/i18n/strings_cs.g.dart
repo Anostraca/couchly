@@ -2221,6 +2221,7 @@ class _Translations$tizenPlayback$cs extends Translations$tizenPlayback$en {
 	@override String audioTranscode({required Object from, required Object to}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.audioTranscode', {'from': from, 'to': to}) ?? '${from} → ${to} (TV nepropustí ${from})';
 	@override String subtitleBurnIn({required Object from}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.subtitleBurnIn', {'from': from}) ?? 'Titulky ${from} vypálené serverem (HDR může být ztraceno)';
 	@override String get burnInWarning => TranslationOverrides.string(_root.$meta, 'tizenPlayback.burnInWarning', {}) ?? 'Tyto titulky jsou obrázky, které TV neumí vykreslit, proto je server vypálí do obrazu. HDR může být ztraceno.';
+	@override String get audioLanguages => TranslationOverrides.string(_root.$meta, 'tizenPlayback.audioLanguages', {}) ?? 'Jazyky zvuku';
 }
 
 // Path: photos
@@ -5605,6 +5606,7 @@ extension on TranslationsCs {
 			'tizenPlayback.audioTranscode' => ({required Object from, required Object to}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.audioTranscode', {'from': from, 'to': to}) ?? '${from} → ${to} (TV nepropustí ${from})',
 			'tizenPlayback.subtitleBurnIn' => ({required Object from}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.subtitleBurnIn', {'from': from}) ?? 'Titulky ${from} vypálené serverem (HDR může být ztraceno)',
 			'tizenPlayback.burnInWarning' => TranslationOverrides.string(_root.$meta, 'tizenPlayback.burnInWarning', {}) ?? 'Tyto titulky jsou obrázky, které TV neumí vykreslit, proto je server vypálí do obrazu. HDR může být ztraceno.',
+			'tizenPlayback.audioLanguages' => TranslationOverrides.string(_root.$meta, 'tizenPlayback.audioLanguages', {}) ?? 'Jazyky zvuku',
 			'photos.errorContext' => TranslationOverrides.string(_root.$meta, 'photos.errorContext', {}) ?? 'fotky',
 			'photos.emptyLibrary' => TranslationOverrides.string(_root.$meta, 'photos.emptyLibrary', {}) ?? 'Tato knihovna fotek je prázdná',
 			'photos.emptyAlbum' => TranslationOverrides.string(_root.$meta, 'photos.emptyAlbum', {}) ?? 'Toto album je prázdné',
