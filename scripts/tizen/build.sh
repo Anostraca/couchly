@@ -69,12 +69,11 @@ fi
 
 cd "$ROOT"
 
-# The manifest version is not synced by flutter-tizen; keep it equal to pubspec's build name.
+# The TPK version comes from tizen/tizen-manifest.xml, not pubspec.yaml (flutter-tizen does not
+# sync it). The TV app versions itself, so a difference from pubspec is expected, not an error.
 pubspec_version="$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml)"
 manifest_version="$(sed -n 's/.*<manifest[^>]* version="\([^"]*\)".*/\1/p' tizen/tizen-manifest.xml)"
-if [ "$pubspec_version" != "$manifest_version" ]; then
-  echo "warning: tizen/tizen-manifest.xml version $manifest_version != pubspec $pubspec_version" >&2
-fi
+echo "TPK version $manifest_version (tizen/tizen-manifest.xml; pubspec $pubspec_version)"
 
 defines=(--dart-define=TIZEN_BUILD=true)
 # Supporter perks (themes) are free outside the app stores, as in the Linux and

@@ -1,63 +1,237 @@
-# Samsung Tizen TV package (manual). UNTESTED: written for the Tizen port, not yet run on
-# GitHub. The TPK is signed with a throwaway author certificate because flutter-tizen
-# refuses to build without a profile; a retail TV only accepts the developer's own
-# Samsung certificate, so re-sign it (scripts/tizen/build.sh --sign <profile>) to install.
+# Couchly: the Samsung Tizen TV build of this fork (see docs/tizen-port/RELEASE.md).
+#
+# workflow_dispatch builds the TPK as an Actions artifact. Pushing a couchly-v<version> tag
+# (couchly-v1.0.0, couchly-v1.0.0-beta.1) also publishes a GitHub release; tags with "-" are
+# prereleases. The tag prefix keeps these tags apart from upstream's.
+#
+# The TPK is signed with a throwaway author certificate made in the job, because flutter-tizen
+# refuses to build unsigned. Apps2Samsung re-signs every package with the user's own Samsung
+# certificate on install, so no real certificate is used here.
 name: Tizen
+run-name: ${{ github.ref_type == 'tag' && format('Release {0}', github.ref_name) || format('Tizen build {0}', github.sha) }}
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - "couchly-v*"
 
 permissions:
   contents: read
 
+concurrency:
+  group: tizen-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
+  # Same pins and packages as scripts/tizen/env.sh and scripts/tizen/setup_toolchain.sh.
   FLUTTER_TIZEN_VERSION: 3.47.1-tizen.1.1.2
   TIZEN_SDK_INSTALLER: web-cli_Tizen_SDK_10.0_ubuntu-64.bin
+  TIZEN_SDK_PACKAGES: >-
+    NativeToolchain-Gcc-9.2 IOT-Headed-6.0-NativeAppDevelopment TIZEN-10.0-NativeAppDevelopment-CLI
+    cert-add-on TV-SAMSUNG-Extension-Tools
   TIZEN_SDK: ${{ github.workspace }}/../tizen-sdk
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
 
 jobs:
   tpk:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    name: Build TPK
+    # flutter-tizen's own CI builds on 22.04; the Tizen SDK installer still wants libncurses5
+    # and the KDE libraries below, which 24.04 no longer ships.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Check the tag against the manifest version
+        id: version
+        shell: bash
+        run: |
+          manifest_version="$(sed -n 's/.*<manifest[^>]* version="\([^"]*\)".*/\1/p' tizen/tizen-manifest.xml)"
+          if [[ ! "$manifest_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error file=tizen/tizen-manifest.xml::manifest version '$manifest_version' is not x.y.z"
+            exit 1
+          fi
+          prerelease=false
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            tag_version="${GITHUB_REF_NAME#couchly-v}"
+            if [[ ! "$tag_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+              echo "::error::tag $GITHUB_REF_NAME is not couchly-v<x.y.z>[-<prerelease>]"
+              exit 1
+            fi
+            if [[ "${tag_version%%-*}" != "$manifest_version" ]]; then
+              echo "::error file=tizen/tizen-manifest.xml::tag $GITHUB_REF_NAME needs manifest version ${tag_version%%-*}, found $manifest_version"
+              exit 1
+            fi
+            [[ "$tag_version" == *-* ]] && prerelease=true
+          fi
+          echo "Manifest version $manifest_version (prerelease: $prerelease)"
+          echo "version=$manifest_version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
 
       - name: Install .NET 8
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: 8.0.x
 
+      - name: Cache flutter-tizen
+        id: flutter-tizen-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/flutter-tizen
+          key: flutter-tizen-${{ runner.os }}-${{ env.FLUTTER_TIZEN_VERSION }}
+
       - name: Install flutter-tizen
+        shell: bash
         run: |
-          git clone --depth 1 --branch "$FLUTTER_TIZEN_VERSION" https://github.com/flutter-tizen/flutter-tizen.git "$RUNNER_TEMP/flutter-tizen"
+          if [[ ! -d "$RUNNER_TEMP/flutter-tizen/.git" ]]; then
+            git clone --depth 1 --branch "$FLUTTER_TIZEN_VERSION" https://github.com/flutter-tizen/flutter-tizen.git "$RUNNER_TEMP/flutter-tizen"
+          fi
           echo "$RUNNER_TEMP/flutter-tizen/bin" >> "$GITHUB_PATH"
 
+      - name: Cache pub packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.pub-cache
+          key: pub-tizen-${{ runner.os }}-${{ env.FLUTTER_TIZEN_VERSION }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: pub-tizen-${{ runner.os }}-${{ env.FLUTTER_TIZEN_VERSION }}-
+
+      - name: Cache the Tizen SDK installer
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/tizen-sdk-installer
+          key: tizen-sdk-installer-${{ env.TIZEN_SDK_INSTALLER }}
+
       - name: Install Tizen SDK 10 CLI
+        shell: bash
         run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends libncurses6 libpython3-dev zip unzip
-          curl -fL --retry 3 -o "$RUNNER_TEMP/$TIZEN_SDK_INSTALLER" "https://download.tizen.org/sdk/Installer/tizen-sdk_10.0/$TIZEN_SDK_INSTALLER"
-          chmod +x "$RUNNER_TEMP/$TIZEN_SDK_INSTALLER"
-          "$RUNNER_TEMP/$TIZEN_SDK_INSTALLER" --accept-license "$TIZEN_SDK"
-          "$TIZEN_SDK/package-manager/package-manager-cli.bin" install --accept-license \
-            NativeToolchain-Gcc-9.2 TIZEN-10.0-NativeAppDevelopment-CLI cert-add-on
+          # Same prerequisites as flutter-tizen's CI: the installer checks for them, and the
+          # certificate password lives in gnome-keyring.
+          sudo add-apt-repository -y ppa:deadsnakes/ppa
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libncurses5 python3.8 libpython3.8 gettext zip unzip \
+            libkf5itemmodels5 libkf5kiowidgets5 libkchart2 dbus-x11 gnome-keyring
+          installer="$RUNNER_TEMP/tizen-sdk-installer/$TIZEN_SDK_INSTALLER"
+          if [[ ! -f "$installer" ]]; then
+            mkdir -p "$(dirname "$installer")"
+            curl -fL --retry 3 -o "$installer" "https://download.tizen.org/sdk/Installer/tizen-sdk_10.0/$TIZEN_SDK_INSTALLER"
+          fi
+          chmod +x "$installer"
+          "$installer" --accept-license "$TIZEN_SDK"
+          read -ra packages <<< "$TIZEN_SDK_PACKAGES"
+          "$TIZEN_SDK/package-manager/package-manager-cli.bin" install --accept-license "${packages[@]}"
           echo "$TIZEN_SDK/tools" >> "$GITHUB_PATH"
           echo "$TIZEN_SDK/tools/ide/bin" >> "$GITHUB_PATH"
 
-      - name: Create a throwaway signing profile
+      - name: Set up flutter-tizen
+        shell: bash
+        run: |
+          flutter-tizen config --no-analytics || true
+          flutter-tizen doctor -v
+          flutter-tizen pub get
+
+      # Generated code (*.g.dart, *.freezed.dart, i18n) is committed, so no codegen step.
+      # The keyring and the build share one D-Bus session: the Tizen CLI keeps the
+      # certificate password in gnome-keyring and reads it back while signing.
+      - name: Build a TPK signed with a throwaway certificate
+        shell: bash
         run: |
           pass="$(openssl rand -hex 16)"
           echo "::add-mask::$pass"
-          tizen certificate -a ci -p "$pass" -f ci-author -- "$RUNNER_TEMP/certs"
-          tizen security-profiles add -n ci -a "$RUNNER_TEMP/certs/ci-author.p12" -p "$pass"
+          export CI_CERT_PASS="$pass"
+          # shellcheck disable=SC2016 # expanded by the inner bash, inside the D-Bus session
+          dbus-run-session -- bash -euo pipefail -c '
+            echo "$CI_CERT_PASS" | gnome-keyring-daemon --unlock >/dev/null
+            tizen certificate -a ci -p "$CI_CERT_PASS" -f ci-author -- "$RUNNER_TEMP/certs"
+            tizen security-profiles add -n ci -a "$RUNNER_TEMP/certs/ci-author.p12" -p "$CI_CERT_PASS"
+            scripts/tizen/build.sh --release --sign ci
+          '
 
-      - name: Build TPK
+      - name: Check and name the TPK
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          flutter-tizen doctor -v
-          flutter-tizen pub get
-          scripts/tizen/build.sh --release --sign ci
+          shopt -s nullglob
+          tpks=(build/tizen/tpk/*.tpk)
+          if [[ ${#tpks[@]} -ne 1 ]]; then
+            echo "::error::expected one TPK in build/tizen/tpk, found ${#tpks[@]}: ${tpks[*]}"
+            exit 1
+          fi
+          if ! unzip -Z1 "${tpks[0]}" | grep -qx 'tizen-manifest.xml'; then
+            echo "::error::${tpks[0]} has no tizen-manifest.xml"
+            exit 1
+          fi
+          packaged="$(unzip -p "${tpks[0]}" tizen-manifest.xml | sed -n 's/.*<manifest[^>]* version="\([^"]*\)".*/\1/p')"
+          if [[ "$packaged" != "$VERSION" ]]; then
+            echo "::error::packaged manifest version '$packaged' != $VERSION"
+            exit 1
+          fi
+          mkdir -p dist
+          name="couchly-$VERSION.tpk"
+          cp "${tpks[0]}" "dist/$name"
+          (cd dist && sha256sum "$name" > "$name.sha256")
+          cat "dist/$name.sha256"
+          ls -l dist
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: plezy-tizen-tpk
-          path: build/tizen/tpk/*.tpk
+          name: couchly-${{ steps.version.outputs.version }}-tpk
+          path: dist/*
           if-no-files-found: error
+
+  release:
+    name: GitHub release
+    needs: tpk
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'couchly-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: couchly-${{ needs.tpk.outputs.version }}-tpk
+          path: dist
+
+      - name: Create the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.tpk.outputs.version }}
+          PRERELEASE: ${{ needs.tpk.outputs.prerelease }}
+          SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}/tree/${{ github.ref_name }}
+        run: |
+          tpk="dist/couchly-$VERSION.tpk"
+          (cd dist && sha256sum -c "couchly-$VERSION.tpk.sha256")
+          sha="$(cut -d' ' -f1 "$tpk.sha256")"
+          flags=()
+          title="Couchly ${GITHUB_REF_NAME#couchly-v}"
+          beta=""
+          if [[ "$PRERELEASE" == "true" ]]; then
+            flags+=(--prerelease)
+            beta="Prerelease. Apps2Samsung offers it as a beta while its version is higher than the latest release."$'\n\n'
+          fi
+          cat > notes.md <<EOF
+          ${beta}Couchly $VERSION for Samsung TVs.
+
+          Based on Plezy (https://github.com/edde746/plezy), not affiliated.
+
+          - Samsung Tizen 10 TVs (2025+), tested on S95F.
+          - Install with Apps2Samsung (Developer Mode).
+          - HLS transcodes not supported: progressive only.
+
+          Source code (GPL-3.0): $SOURCE_URL
+
+          SHA-256 of couchly-$VERSION.tpk: \`$sha\`
+          EOF
+          gh release create "$GITHUB_REF_NAME" "$tpk" "$tpk.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$title" --notes-file notes.md "${flags[@]}"
