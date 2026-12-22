@@ -501,6 +501,10 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
   bool get _showDownloads => PlatformDetector.supportsDownloads();
 
   /// macOS has the system green button; mobile/TV have no OS fullscreen toggle.
+  /// Couchly (Tizen) puts Search right after Home, where a remote reaches it in
+  /// one press; matches the tab order in navigation_tabs.dart.
+  bool get _searchAfterHome => PlatformDetector.isTizen();
+
   bool get _showFullscreenToggle => Platform.isWindows || (Platform.isLinux && !PlatformDetector.isTizen());
 
   @override
@@ -764,6 +768,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
       if (widget.isOfflineMode && widget.onReconnect != null) _kReconnect,
       if (!widget.isOfflineMode) ...[
         _kHome,
+        if (_searchAfterHome) _kSearch,
         if (hasNowPlaying) _kNowPlaying,
         _kLibraries,
         // Library rows render inside ExcludeFocus(excluding: !_librariesExpanded
@@ -778,7 +783,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
         ],
         if (hasLiveTv) 'liveTv',
         if (hasExplore) _kExplore,
-        _kSearch,
+        if (!_searchAfterHome) _kSearch,
       ],
       if (_showDownloads) _kDownloads,
       _kSettings,
@@ -1028,6 +1033,10 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
                                         isCollapsed: isCollapsed,
                                       ),
                                       const SizedBox(height: _itemGap),
+                                      if (_searchAfterHome) ...[
+                                        _buildSearchItem(isCollapsed: isCollapsed),
+                                        const SizedBox(height: _itemGap),
+                                      ],
                                       // Now Playing — only while a music session is live.
                                       if (nowPlayingTrack != null && musicService != null) ...[
                                         _buildNowPlayingItem(nowPlayingTrack, musicService, isCollapsed: isCollapsed),
@@ -1065,16 +1074,10 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
                                         ),
                                         const SizedBox(height: _itemGap),
                                       ],
-                                      _buildNavItem(
-                                        icon: Symbols.search_rounded,
-                                        selectedIcon: Symbols.search_rounded,
-                                        label: Translations.of(context).common.search,
-                                        isSelected: widget.selectedTab == NavigationTabId.search,
-                                        onTap: () => widget.onDestinationSelected(NavigationTabId.search),
-                                        focusNode: _focusTracker.get(_kSearch),
-                                        isCollapsed: isCollapsed,
-                                      ),
-                                      const SizedBox(height: _itemGap),
+                                      if (!_searchAfterHome) ...[
+                                        _buildSearchItem(isCollapsed: isCollapsed),
+                                        const SizedBox(height: _itemGap),
+                                      ],
                                     ],
                                     // Downloads (hidden on Apple TV — no user
                                     // file storage)
@@ -1121,6 +1124,18 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           ),
         );
       },
+    );
+  }
+
+  Widget _buildSearchItem({required bool isCollapsed}) {
+    return _buildNavItem(
+      icon: Symbols.search_rounded,
+      selectedIcon: Symbols.search_rounded,
+      label: Translations.of(context).common.search,
+      isSelected: widget.selectedTab == NavigationTabId.search,
+      onTap: () => widget.onDestinationSelected(NavigationTabId.search),
+      focusNode: _focusTracker.get(_kSearch),
+      isCollapsed: isCollapsed,
     );
   }
 

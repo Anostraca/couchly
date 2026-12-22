@@ -46,7 +46,7 @@ class NavigationTab {
     bool hasLiveTv = false,
     bool hasExplore = false,
   }) {
-    return allNavigationTabs.where((tab) {
+    return _tabsInDisplayOrder().where((tab) {
       if (isOffline && tab.onlineOnly) return false;
       if (tab.id == NavigationTabId.liveTv && !hasLiveTv) return false;
       if (tab.id == NavigationTabId.explore && !hasExplore) return false;
@@ -75,6 +75,19 @@ class NavigationTab {
     }
     return tabs.first.id;
   }
+}
+
+/// [allNavigationTabs] in the order this platform shows them. On Tizen (the
+/// Couchly TV build) Search sits right after Home, where a remote reaches it
+/// in one press; other platforms keep upstream's order.
+List<NavigationTab> _tabsInDisplayOrder() {
+  if (!PlatformDetector.isTizen()) return allNavigationTabs;
+  bool isSearch(NavigationTab tab) => tab.id == NavigationTabId.search;
+  return [
+    allNavigationTabs.first,
+    ...allNavigationTabs.where(isSearch),
+    ...allNavigationTabs.skip(1).where((tab) => !isSearch(tab)),
+  ];
 }
 
 /// Sections offered as a startup destination, in navigation order. Live TV and

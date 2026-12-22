@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/navigation/navigation_tabs.dart';
+import 'package:plezy/utils/platform_detector.dart';
 
 void main() {
   group('NavigationTab.resolveDefaultTab', () {
@@ -75,6 +76,28 @@ void main() {
     test('Explore is online-only', () {
       final offline = NavigationTab.getVisibleTabs(isOffline: true, hasExplore: true);
       expect(offline.map((tab) => tab.id), isNot(contains(NavigationTabId.explore)));
+    });
+  });
+  group('navigation order', () {
+    tearDown(() => TvDetectionService.debugSetTizenOverride(null));
+
+    test('Tizen puts Search right after Home', () {
+      TvDetectionService.debugSetTizenOverride(true);
+      final ids = NavigationTab.getVisibleTabs(isOffline: false, hasLiveTv: true, hasExplore: true).map((t) => t.id);
+      expect(ids.take(3), [NavigationTabId.discover, NavigationTabId.search, NavigationTabId.libraries]);
+      expect(ids.where((id) => id == NavigationTabId.search), hasLength(1));
+    });
+
+    test('other platforms keep upstream order', () {
+      TvDetectionService.debugSetTizenOverride(false);
+      final ids = NavigationTab.getVisibleTabs(isOffline: false, hasLiveTv: true, hasExplore: true).map((t) => t.id);
+      expect(ids.take(5), [
+        NavigationTabId.discover,
+        NavigationTabId.libraries,
+        NavigationTabId.liveTv,
+        NavigationTabId.explore,
+        NavigationTabId.search,
+      ]);
     });
   });
 }

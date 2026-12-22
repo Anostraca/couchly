@@ -103,6 +103,30 @@ Finder _librariesChevron(IconData icon) {
   return find.descendant(of: find.widgetWithText(NavigationRailItem, 'Libraries'), matching: find.byIcon(icon));
 }
 
+/// Label of the rail item that holds primary focus, or null.
+String? _focusedRailItemLabel(WidgetTester tester) {
+  final focused = FocusManager.instance.primaryFocus?.context;
+  if (focused == null) return null;
+  for (final label in ['Home', 'Search', 'Libraries', 'Settings']) {
+    final item = find.widgetWithText(NavigationRailItem, label);
+    if (item.evaluate().isEmpty) continue;
+    final element = item.evaluate().single;
+    var inside = false;
+    focused.visitAncestorElements((ancestor) {
+      if (identical(ancestor, element)) inside = true;
+      return !inside;
+    });
+    if (inside || identical(focused, element)) return label;
+    var around = false;
+    element.visitAncestorElements((ancestor) {
+      if (identical(ancestor, focused)) around = true;
+      return !around;
+    });
+    if (around) return label;
+  }
+  return null;
+}
+
 Future<void> _pumpBasicRail(
   WidgetTester tester, {
   GlobalKey<SideNavigationRailState>? sideNavKey,
@@ -452,6 +476,26 @@ void main() {
     client.libraries.complete([movies]);
     await tester.pumpAndSettle();
   });
+
+  for (final tizen in [true, false]) {
+    testWidgets('Search sits ${tizen ? 'right after Home on Tizen' : 'after Libraries off Tizen'}', (tester) async {
+      TvDetectionService.debugSetTizenOverride(tizen);
+      addTearDown(() => TvDetectionService.debugSetTizenOverride(null));
+      final sideNavKey = GlobalKey<SideNavigationRailState>();
+      await _pumpBasicRail(tester, sideNavKey: sideNavKey, isSidebarFocused: true, alwaysExpanded: true);
+
+      final searchY = tester.getCenter(find.widgetWithText(NavigationRailItem, 'Search')).dy;
+      final librariesY = tester.getCenter(find.widgetWithText(NavigationRailItem, 'Libraries')).dy;
+      expect(searchY < librariesY, tizen);
+
+      // D-pad order follows the rendered order: Down from Home lands on Search
+      // on Tizen and on Libraries elsewhere.
+      sideNavKey.currentState!.focusActiveItem();
+      await tester.pumpAndSettle();
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+      expect(_focusedRailItemLabel(tester), tizen ? 'Search' : 'Libraries');
+    });
+  }
 
   testWidgets('Explore item follows the showExploreTab appearance setting', (tester) async {
     final catalogSources = _FakeCatalogSourcesProvider();
