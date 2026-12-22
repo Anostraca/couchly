@@ -147,6 +147,8 @@ jobs:
           pass="$(openssl rand -hex 16)"
           echo "::add-mask::$pass"
           export CI_CERT_PASS="$pass"
+          # `tizen certificate` refuses to create its output directory.
+          mkdir -p "$RUNNER_TEMP/certs"
           # shellcheck disable=SC2016 # expanded by the inner bash, inside the D-Bus session
           dbus-run-session -- bash -euo pipefail -c '
             echo "$CI_CERT_PASS" | gnome-keyring-daemon --unlock >/dev/null
