@@ -383,6 +383,10 @@
     "selectFolder": "Қапшықты таңдау",
     "resetToDefault": "Әдепкі күйге қайтару",
     "currentPath": "Ағымдағы: ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "Жүктеу орны өзгертілді",
     "downloadLocationReset": "Жүктеу орны әдепкі күйге қайтарылды",
     "downloadLocationInvalid": "Таңдалған қапшыққа жазу мүмкін емес",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Discord-та не көріп жатқаныңызды көрсету",
     "services": "Қызметтер",
     "servicesDescription": "Trakt, MyAnimeList, Seerr және т.б. қосыңыз",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "Кітапханаларды қайта реттеу және жасыру",
     "companionRemoteServer": "Көмекші пульт сервері",
     "companionRemoteServerDescription": "Желідегі мобильді құрылғыларға осы қолданбаны басқаруға рұқсат беру",
@@ -1380,7 +1385,8 @@
     "openSourceLicenses": "Ашық бастапқы код лицензиялары",
     "versionLabel": "Нұсқа ${version}",
     "appDescription": "Flutter негізіндегі ыңғайлы Plex, Jellyfin және Emby клиенті",
-    "viewLicensesDescription": "Үшінші тарап кітапханаларының лицензияларын көру"
+    "viewLicensesDescription": "Үшінші тарап кітапханаларының лицензияларын көру",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "${username} (${email}) үшін серверлер табылмады",
@@ -1984,6 +1990,9 @@
     "serverErrorBitrate": "Сервер қатесі: файл жылдамдық шегінен асуы мүмкін",
     "storageFull": "Бос жадты сақтау үшін жүктеулер тоқтатылды. Орын босатыңыз немесе басқа жүктеу орнын таңдап, қайталап көріңіз.",
     "storageUnavailable": "Бос жадыны тексеру мүмкін болмағандықтан жүктеулер тоқтатылды. Жүктеу орнын тексеріп, қайталаңыз.",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "${count} бөлім жүктеу кезегіне қосылды",
     "downloadDeleted": "Жүктеу өшірілді",
     "deleteConfirm": "\"${title}\" осы құрылғыдан өшірілсін бе?",
@@ -2292,6 +2301,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "Сыртқы ойнатқыш",

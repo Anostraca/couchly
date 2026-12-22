@@ -180,6 +180,8 @@ flutter:
     - assets/licenses/SpatialAudioBridge.txt
     - assets/plezy.png
     - assets/plezy_adaptive_foreground.svg
+    # Couchly icon, the in-app logo of the Tizen build (lib/widgets/brand_logo.dart).
+    - assets/couchly.png
     - assets/plex_chevron.svg
     - assets/jellyfin_icon.svg
     - assets/emby_icon.svg

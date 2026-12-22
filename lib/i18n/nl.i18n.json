@@ -383,6 +383,10 @@
     "selectFolder": "Map selecteren",
     "resetToDefault": "Standaardinstelling herstellen",
     "currentPath": "Huidig: ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "Downloadlocatie gewijzigd",
     "downloadLocationReset": "Downloadlocatie hersteld naar standaard",
     "downloadLocationInvalid": "Geselecteerde map is niet beschrijfbaar",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Toon op Discord wat je aan het kijken bent",
     "services": "Diensten",
     "servicesDescription": "Koppel Trakt, MyAnimeList, Seerr en meer",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "Bibliotheken herordenen en verbergen",
     "companionRemoteServer": "Companion Remote-server",
     "companionRemoteServerDescription": "Sta mobiele apparaten op je netwerk toe om deze app te bedienen",
@@ -1380,7 +1385,8 @@
     "openSourceLicenses": "Opensourcelicenties",
     "versionLabel": "Versie ${version}",
     "appDescription": "Een mooie Plex-, Jellyfin- en Emby-client voor Flutter",
-    "viewLicensesDescription": "Licenties van bibliotheken van derden bekijken"
+    "viewLicensesDescription": "Licenties van bibliotheken van derden bekijken",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "Geen servers gevonden voor ${username} (${email})",
@@ -1984,6 +1990,9 @@
     "serverErrorBitrate": "Serverfout: bestand overschrijdt mogelijk de externe bitrate-limiet",
     "storageFull": "Downloads zijn gestopt om de beschikbare opslagruimte te beschermen. Maak ruimte vrij of kies een andere downloadlocatie en probeer het opnieuw.",
     "storageUnavailable": "Downloads zijn gestopt omdat de beschikbare opslag niet kon worden gecontroleerd. Controleer de downloadlocatie en probeer het opnieuw.",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "${count} afleveringen in wachtrij voor download",
     "downloadDeleted": "Download verwijderd",
     "deleteConfirm": "\"${title}\" van dit apparaat verwijderen?",
@@ -2292,6 +2301,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "Externe speler",

@@ -28,6 +28,7 @@ import '../media/media_backend.dart';
 import '../media/media_browser_dialect.dart';
 import '../navigation/profile_session_screen.dart';
 import '../utils/navigation_transitions.dart';
+import '../widgets/brand_logo.dart';
 import '../widgets/backend_badge.dart';
 import '../widgets/dialog_action_button.dart';
 import 'auth/plex_pin_auth_flow.dart';
@@ -281,7 +282,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           mainAxisAlignment: .center,
                           crossAxisAlignment: .center,
                           children: [
-                            Image.asset('assets/plezy.png', width: 120, height: 120),
+                            const BrandLogo.full(size: 120),
                             const SizedBox(height: 24),
                             Text(
                               t.app.title,
@@ -310,7 +311,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       mainAxisSize: .min,
                       crossAxisAlignment: .stretch,
                       children: [
-                        Image.asset('assets/plezy.png', width: 120, height: 120),
+                        const BrandLogo.full(size: 120),
                         const SizedBox(height: 24),
                         Text(
                           t.app.title,

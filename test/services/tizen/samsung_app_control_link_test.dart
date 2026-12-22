@@ -4,28 +4,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/media/ids.dart';
 import 'package:plezy/services/deep_links/deep_link.dart';
 import 'package:plezy/services/deep_links/tizen_app_control_link.dart';
+import 'package:plezy/utils/platform_detector.dart';
 
 void main() {
   group('deepLinkFromTizenAppControl', () {
-    test('passes a plezy URI through', () {
-      expect(deepLinkFromTizenAppControl(uri: ' plezy://live?channel=5 '), 'plezy://live?channel=5');
+    // Couchly registers couchly:// (tizen-manifest.xml), the scheme DeepLink speaks on Tizen.
+    setUp(() => TvDetectionService.debugSetTizenOverride(true));
+    tearDown(() => TvDetectionService.debugSetTizenOverride(null));
+
+    test('passes a couchly URI through', () {
+      expect(deepLinkFromTizenAppControl(uri: ' couchly://live?channel=5 '), 'couchly://live?channel=5');
     });
 
     test('ignores other URIs and a plain launch', () {
       expect(deepLinkFromTizenAppControl(uri: 'https://example.com'), isNull);
+      // Plezy's scheme belongs to Plezy; Couchly does not answer to it.
+      expect(deepLinkFromTizenAppControl(uri: 'plezy://open'), isNull);
+      expect(deepLinkFromTizenAppControl(extraData: {'url': 'plezy://open'}), isNull);
       expect(deepLinkFromTizenAppControl(), isNull);
       expect(deepLinkFromTizenAppControl(extraData: {'foo': 'bar'}), isNull);
     });
 
     test('reads a link from extra data, string or array', () {
-      expect(deepLinkFromTizenAppControl(extraData: {'url': 'plezy://open'}), 'plezy://open');
+      expect(deepLinkFromTizenAppControl(extraData: {'url': 'couchly://open'}), 'couchly://open');
       expect(
         deepLinkFromTizenAppControl(
           extraData: {
-            'link': ['plezy://play?server=s&id=1'],
+            'link': ['couchly://play?server=s&id=1'],
           },
         ),
-        'plezy://play?server=s&id=1',
+        'couchly://play?server=s&id=1',
       );
     });
 
@@ -38,7 +46,7 @@ void main() {
 
     test('builds a catalogue play link', () {
       final link = deepLinkFromTizenAppControl(extraData: {'type': 'movie', 'tmdb': '603', 'unrelated': 'x'});
-      expect(link, 'plezy://play?type=movie&tmdb=603');
+      expect(link, 'couchly://play?type=movie&tmdb=603');
       expect(DeepLink.tryParse(link!), isA<PlayLink>());
     });
 
@@ -56,10 +64,10 @@ void main() {
       expect(
         deepLinkFromTizenAppControl(
           extraData: {
-            'PAYLOAD': jsonEncode({'values': 'plezy://play?server=s&id=9'}),
+            'PAYLOAD': jsonEncode({'values': 'couchly://play?server=s&id=9'}),
           },
         ),
-        'plezy://play?server=s&id=9',
+        'couchly://play?server=s&id=9',
       );
       final fromJson = deepLinkFromTizenAppControl(
         extraData: {
@@ -68,12 +76,30 @@ void main() {
           }),
         },
       );
-      expect(fromJson, 'plezy://play?server=s&id=9');
+      expect(fromJson, 'couchly://play?server=s&id=9');
       expect(deepLinkFromTizenAppControl(extraData: {'PAYLOAD': 'not json'}), isNull);
     });
 
     test('the URI wins over extra data', () {
-      expect(deepLinkFromTizenAppControl(uri: 'plezy://open', extraData: {'server': 's', 'id': '1'}), 'plezy://open');
+      expect(
+        deepLinkFromTizenAppControl(uri: 'couchly://open', extraData: {'server': 's', 'id': '1'}),
+        'couchly://open',
+      );
     });
+  });
+
+  test('off Tizen the link grammar keeps the plezy scheme', () {
+    expect(DeepLink.scheme, 'plezy');
+    expect(DeepLink.tryParse('plezy://open'), isA<OpenLink>());
+    expect(DeepLink.tryParse('couchly://open'), isNull);
+  });
+
+  test('on Tizen the link grammar speaks couchly only', () {
+    TvDetectionService.debugSetTizenOverride(true);
+    addTearDown(() => TvDetectionService.debugSetTizenOverride(null));
+    expect(DeepLink.scheme, 'couchly');
+    expect(DeepLink.tryParse('couchly://open'), isA<OpenLink>());
+    expect(DeepLink.tryParse('plezy://open'), isNull);
+    expect(const OpenLink().toUri().toString(), 'couchly://open');
   });
 }

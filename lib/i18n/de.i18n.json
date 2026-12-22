@@ -383,6 +383,10 @@
     "selectFolder": "Ordner auswählen",
     "resetToDefault": "Auf Standard zurücksetzen",
     "currentPath": "Aktuell: ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "Download-Speicherort geändert",
     "downloadLocationReset": "Download-Speicherort auf Standard zurückgesetzt",
     "downloadLocationInvalid": "Ausgewählter Ordner ist nicht beschreibbar",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Auf Discord anzeigen, was du gerade schaust",
     "services": "Dienste",
     "servicesDescription": "Trakt, MyAnimeList, Seerr und mehr verbinden",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "Mediatheken neu anordnen und ausblenden",
     "companionRemoteServer": "Companion-Fernbedienungsserver",
     "companionRemoteServerDescription": "Mobilgeräten in deinem Netzwerk erlauben, diese App zu steuern",
@@ -1380,7 +1385,8 @@
     "openSourceLicenses": "Open-Source-Lizenzen",
     "versionLabel": "Version ${version}",
     "appDescription": "Ein schöner, mit Flutter entwickelter Plex-, Jellyfin- und Emby-Client",
-    "viewLicensesDescription": "Lizenzen von Drittanbieter-Bibliotheken anzeigen"
+    "viewLicensesDescription": "Lizenzen von Drittanbieter-Bibliotheken anzeigen",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "Keine Server gefunden für ${username} (${email})",
@@ -1984,6 +1990,9 @@
     "serverErrorBitrate": "Serverfehler: Datei überschreitet möglicherweise das Remote-Bitrate-Limit",
     "storageFull": "Die Downloads wurden angehalten, um den freien Speicherplatz zu schützen. Gib Speicherplatz frei oder wähle einen anderen Download-Speicherort und versuche es erneut.",
     "storageUnavailable": "Downloads wurden angehalten, weil der verfügbare Speicherplatz nicht geprüft werden konnte. Prüfe den Download-Speicherort und versuche es erneut.",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "${count} Episoden zum Download hinzugefügt",
     "downloadDeleted": "Download gelöscht",
     "deleteConfirm": "\"${title}\" von diesem Gerät löschen?",
@@ -2292,6 +2301,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "Externer Player",

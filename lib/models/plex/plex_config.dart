@@ -1,5 +1,6 @@
 import '../../utils/app_version.dart';
 import '../../utils/device_identity.dart';
+import '../../services/tizen/couchly_brand.dart';
 
 class PlexConfig {
   final String baseUrl;
@@ -45,7 +46,7 @@ class PlexConfig {
       baseUrl: baseUrl,
       token: token,
       clientIdentifier: clientIdentifier,
-      product: product ?? 'Plezy',
+      product: product ?? appBrandName,
       version: appVersion.versionOrUnknown,
       platform: platform ?? identity.platform,
       device: device ?? sanitizeHeaderValue(identity.deviceModel),

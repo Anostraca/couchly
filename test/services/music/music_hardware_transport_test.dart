@@ -64,6 +64,26 @@ void main() {
     }
   });
 
+  testWidgets('leaves transport keys to a foreground owner while it is active', (tester) async {
+    handler.register();
+    var active = true;
+    final release = MusicHardwareTransportHandler.claimForegroundTransport(() => active);
+    addTearDown(release);
+
+    expect(await tester.sendKeyDownEvent(LogicalKeyboardKey.mediaPlayPause), isFalse);
+    expect(await tester.sendKeyUpEvent(LogicalKeyboardKey.mediaPlayPause), isFalse);
+    expect(calls, isEmpty);
+
+    active = false;
+    await tester.sendKeyEvent(LogicalKeyboardKey.mediaPlayPause);
+    expect(calls, {'toggle': 1});
+
+    active = true;
+    release();
+    await tester.sendKeyEvent(LogicalKeyboardKey.mediaPlayPause);
+    expect(calls, {'toggle': 2});
+  });
+
   testWidgets('ignores transport keys when no session is live', (tester) async {
     handler.register();
     sessionLive = false;

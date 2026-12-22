@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:plezy/widgets/app_icon.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../../services/tizen/couchly_brand.dart';
+import '../../widgets/brand_logo.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
 import '../../widgets/focusable_list_tile.dart';
 import '../../widgets/settings_section.dart';
@@ -33,7 +35,7 @@ class AboutScreen extends StatelessWidget {
                     child: Column(
                       children: [
                         const SizedBox(height: 24),
-                        Image.asset('assets/plezy.png', width: 80, height: 80),
+                        const BrandLogo.full(size: 80),
                         const SizedBox(height: 16),
                         Text(appName, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: .bold)),
                         const SizedBox(height: 8),
@@ -48,6 +50,15 @@ class AboutScreen extends StatelessWidget {
                           style: Theme.of(context).textTheme.bodyLarge,
                           textAlign: TextAlign.center,
                         ),
+                        // Couchly (Tizen) credits the upstream project it is built from.
+                        if (CouchlyBrand.active) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            t.about.forkCredit,
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: tokens(context).textMuted),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                       ],
                     ),
                   ),

@@ -31,6 +31,7 @@ import '../../services/media_list_playback_launcher.dart';
 import '../../services/storage_service.dart';
 import '../../mixins/refreshable.dart';
 import '../../i18n/strings.g.dart';
+import '../photos/photo_library_tab.dart';
 import 'library_server_label.dart';
 import 'state_messages.dart';
 import 'tabs/library_browse_tab.dart';
@@ -43,6 +44,8 @@ import 'tabs/base_library_tab.dart';
 enum LibraryTabType { recommended, browse, collections, playlists, genres }
 
 List<LibraryTabType> visibleLibraryTabs(MediaLibrary library) {
+  // Photo libraries browse their album tree only (PhotoLibraryTab).
+  if (library.kind == MediaKind.photo) return [LibraryTabType.browse];
   if (library.isShared) return [LibraryTabType.browse, LibraryTabType.playlists];
   // Genres filter the library's own type; only movie and show libraries
   // browse a type both backends tag with genres.
@@ -457,6 +460,14 @@ class _LibrariesScreenState extends State<LibrariesScreen>
         onDataLoaded: () => _handleTabDataLoaded(tabIndex),
         onBack: focusTabBar,
         onNavigateToChrome: focusTabBar,
+      ),
+      LibraryTabType.browse when library.kind == MediaKind.photo => PhotoLibraryTab(
+        key: _browseTabKey,
+        library: library,
+        isActive: isActive,
+        suppressAutoFocus: suppressAutoFocus,
+        onDataLoaded: () => _handleTabDataLoaded(tabIndex),
+        onBack: focusTabBar,
       ),
       LibraryTabType.browse => LibraryBrowseTab(
         key: _browseTabKey,
@@ -878,7 +889,10 @@ class _LibrariesScreenState extends State<LibrariesScreen>
     final currentTabType = _visibleTabs.isEmpty ? null : _visibleTabs[currentTabIndex];
     final useTvRecommendedBackdrop = PlatformDetector.isTV() && currentTabType == LibraryTabType.recommended;
     final showBrowseOptionsAction =
-        selectedLibrary != null && PlatformDetector.isMobile(context) && currentTabType == LibraryTabType.browse;
+        selectedLibrary != null &&
+        selectedLibrary.kind != MediaKind.photo &&
+        PlatformDetector.isMobile(context) &&
+        currentTabType == LibraryTabType.browse;
     final canSelectedLibraryGroupByFolders = context.select<MultiServerProvider, bool>((provider) {
       if (selectedLibrary == null || selectedLibrary.isShared) return false;
       final serverId = serverIdOrNull(selectedLibrary.serverId);

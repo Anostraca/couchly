@@ -17,6 +17,7 @@ import 'discord_rpc_service.dart';
 import 'companion_remote/companion_remote_host_controller.dart';
 import 'music/music_playback_service.dart';
 import 'settings_service.dart';
+import 'tizen/couchly_strings.dart';
 import 'trackers/anilist/anilist_tracker.dart';
 import 'trackers/mal/mal_tracker.dart';
 import 'trackers/mdblist/mdblist_tracker.dart';
@@ -134,6 +135,7 @@ class SettingsMutationService {
     void Function()? checkCurrent,
   ) async {
     final locale = settings.read(SettingsService.appLocale);
+    await CouchlyStrings.apply(locale); // Tizen only
     await LocaleSettings.setLocale(locale);
     checkCurrent?.call();
     if (context.mounted) {

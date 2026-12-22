@@ -10,6 +10,7 @@ import '../../services/trackers/mdblist/mdblist_tracker.dart';
 import '../../services/trackers/simkl/simkl_tracker.dart';
 import '../../services/trackers/tracker.dart';
 import '../../services/trackers/tracker_constants.dart';
+import '../../services/tizen/couchly_brand.dart';
 import '../../services/trackers/trakt/trakt_tracker.dart';
 import 'tracker_settings_screen.dart';
 import 'trakt_settings_screen.dart';
@@ -59,8 +60,10 @@ class TrackerServiceInfo {
        buildSettingsScreen = (() => TrackerSettingsScreen(config: config));
 
   /// Display order shared by every list. Built per call because [displayName]
-  /// reads the active locale.
-  static List<TrackerServiceInfo> get all => [
+  /// reads the active locale. Empty on Tizen: Couchly ships without trackers.
+  static List<TrackerServiceInfo> get all => CouchlyBrand.trackersAvailable ? _all : const [];
+
+  static List<TrackerServiceInfo> get _all => [
     TrackerServiceInfo(
       service: TrackerService.trakt,
       displayName: t.trakt.title,

@@ -383,6 +383,10 @@
     "selectFolder": "Vælg mappe",
     "resetToDefault": "Nulstil til standard",
     "currentPath": "Nuværende: ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "Downloadplacering ændret",
     "downloadLocationReset": "Downloadplacering nulstillet",
     "downloadLocationInvalid": "Valgt mappe er ikke skrivbar",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Vis på Discord, hvad du ser",
     "services": "Tjenester",
     "servicesDescription": "Forbind Trakt, MyAnimeList, Seerr og mere",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "Omarranger og skjul biblioteker",
     "companionRemoteServer": "Fjernbetjeningsserver",
     "companionRemoteServerDescription": "Tillad mobilenheder på dit netværk at styre denne app",
@@ -1380,7 +1385,8 @@
     "openSourceLicenses": "Open source-licenser",
     "versionLabel": "Version ${version}",
     "appDescription": "En smuk Plex-, Jellyfin- og Emby-klient bygget med Flutter",
-    "viewLicensesDescription": "Se licenser for tredjepartsbiblioteker"
+    "viewLicensesDescription": "Se licenser for tredjepartsbiblioteker",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "Ingen servere fundet for ${username} (${email})",
@@ -1984,6 +1990,9 @@
     "serverErrorBitrate": "Serverfejl: filen overskrider muligvis grænsen for ekstern bitrate",
     "storageFull": "Downloads blev stoppet for at beskytte den ledige lagerplads. Frigør plads, eller vælg en anden downloadplacering, og prøv igen.",
     "storageUnavailable": "Downloads blev stoppet, fordi den tilgængelige lagerplads ikke kunne kontrolleres. Tjek downloadplaceringen, og prøv igen.",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "${count} episoder i downloadkø",
     "downloadDeleted": "Download slettet",
     "deleteConfirm": "Slet \"${title}\" fra denne enhed?",
@@ -2292,6 +2301,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "Ekstern afspiller",

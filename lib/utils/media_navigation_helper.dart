@@ -14,7 +14,9 @@ import '../screens/actor_media_screen.dart';
 import '../screens/collection_detail_screen.dart';
 import '../screens/main_screen.dart';
 import '../screens/media_detail_screen.dart';
+import '../screens/photos/photo_navigation.dart';
 import '../screens/playlist/playlist_detail_screen.dart';
+import '../services/photos/photo_items.dart';
 import '../services/settings_service.dart';
 import '../utils/global_key_utils.dart';
 import 'catalog_navigation_helper.dart';
@@ -32,7 +34,7 @@ enum MediaNavigationResult {
   /// Navigation completed, parent list should be refreshed (e.g., collection deleted)
   listRefreshNeeded,
 
-  /// Item type not supported (e.g., photos)
+  /// Item type not supported
   unsupported,
 
   /// Item is a library section — navigated to that library
@@ -248,6 +250,13 @@ Future<MediaNavigationResult> navigateToMediaItem(
       return MediaNavigationResult.librarySelected;
     }
     return MediaNavigationResult.unsupported;
+  }
+
+  // Photos open the viewer and photo albums the album grid (Plex albums are
+  // `photo` rows too, so this runs before the kind switch).
+  if (photoItemTargetFor(mi) != PhotoItemTarget.none) {
+    await openPhotoItemIfPhoto(context, mi);
+    return MediaNavigationResult.navigated;
   }
 
   switch (mi.kind) {

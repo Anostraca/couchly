@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../utils/media_server_http_client.dart';
 import 'plezy_server.dart';
+import 'tizen/upstream_service_guard.dart';
 
 /// Plezy server endpoint that returns a short, quotable Log ID.
 const String logUploadEndpoint = '$plezyServerBaseUrl/logs';
@@ -49,7 +50,7 @@ String constrainLogUploadPayload({required String header, required String logs, 
 /// function performs no sanitisation of its own.
 Future<String> uploadDiagnosticText(String payload, {MediaServerHttpClient? client}) async {
   final response = await (client ?? httpClient).post(
-    logUploadEndpoint,
+    ensureNotUpstreamService(logUploadEndpoint), // throws on Tizen (Couchly)
     body: payload,
     headers: {'Content-Type': 'text/plain'},
   );

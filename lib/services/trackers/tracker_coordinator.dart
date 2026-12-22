@@ -8,6 +8,7 @@ import '../../media/media_server_client.dart';
 import '../../media/playback_timeline.dart';
 import '../../models/trackers/tracker_context.dart';
 import '../../utils/app_logger.dart';
+import '../tizen/couchly_brand.dart';
 import '../../media/episode_collection.dart';
 import 'anime_episode_progress_resolver.dart';
 import 'anime_lists_index.dart';
@@ -50,7 +51,10 @@ class TrackerCoordinator {
 
   /// The registry. Everything below partitions this list by capability rather
   /// than naming services, so adding one means adding it here and nowhere else.
-  late final List<Tracker> _trackers = [
+  /// Empty on Tizen: Couchly ships without trackers.
+  List<Tracker> get _trackers => CouchlyBrand.trackersAvailable ? _registry : const [];
+
+  late final List<Tracker> _registry = [
     MalTracker.instance,
     AnilistTracker.instance,
     SimklTracker.instance,

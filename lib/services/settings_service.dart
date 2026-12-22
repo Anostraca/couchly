@@ -962,6 +962,15 @@ class SettingsService extends BaseSharedPreferencesService {
   );
 
   static final maxVolume = IntPref('max_volume', defaultValue: 100, transform: (v) => v.clamp(100, 300));
+
+  /// Photo viewer slideshow interval in seconds; one of [photoSlideshowIntervals].
+  static const photoSlideshowIntervals = <int>[3, 5, 10, 20];
+  static final photoSlideshowInterval = IntPref(
+    'photo_slideshow_interval',
+    defaultValue: 5,
+    transform: (v) => photoSlideshowIntervals.contains(v) ? v : 5,
+  );
+
   static final downmixCenterBoost = IntPref('downmix_center_boost', transform: (v) => v.clamp(0, 12));
   // mpv's sub-pos range: values above 100 move subtitles further down than
   // their default bottom margin (#2331). ExoPlayer still caps at 100.
@@ -1574,6 +1583,7 @@ class SettingsService extends BaseSharedPreferencesService {
     appLocale,
     autoPip,
     maxVolume,
+    photoSlideshowInterval,
     downmixCenterBoost,
     subtitlePosition,
     subtitleUseMargins,

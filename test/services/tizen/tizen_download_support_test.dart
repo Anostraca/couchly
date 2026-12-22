@@ -152,7 +152,7 @@ void main() {
 
     test('refuses a 4 GiB+ file on a FAT32 drive', () async {
       native.mounts = '/dev/root / ext4 rw 0 0\n/dev/sda1 $usbRoot vfat rw 0 0\n';
-      final root = p.join(usbRoot, 'Plezy', 'Downloads');
+      final root = p.join(usbRoot, 'Couchly', 'Downloads');
       await expectLater(
         ensure(p.join(root, 'a.mkv'), customRoot: root, size: 5 * _gib),
         refusal(TizenDownloadRefusalReason.tooLargeForFat),
@@ -163,7 +163,7 @@ void main() {
     test('refuses a drive the TV reports removed, without asking the server', () async {
       native.states[1] = -1;
       var probed = false;
-      final root = p.join(usbRoot, 'Plezy', 'Downloads');
+      final root = p.join(usbRoot, 'Couchly', 'Downloads');
       await expectLater(
         ensure(p.join(root, 'a.mkv'), customRoot: root, onProbe: () => probed = true),
         refusal(TizenDownloadRefusalReason.driveMissing),
@@ -173,7 +173,7 @@ void main() {
 
     test('refuses when the chosen drive is no longer listed at all', () async {
       native.list = native.list.where((v) => v.id != 1).toList();
-      final root = p.join(usbRoot, 'Plezy', 'Downloads');
+      final root = p.join(usbRoot, 'Couchly', 'Downloads');
       await expectLater(
         ensure(p.join(root, 'a.mkv'), customRoot: root),
         refusal(TizenDownloadRefusalReason.driveMissing),
@@ -182,7 +182,7 @@ void main() {
 
     test('a drive plugged in after a refusal is accepted on retry', () async {
       native.states[1] = -1;
-      final root = p.join(usbRoot, 'Plezy', 'Downloads');
+      final root = p.join(usbRoot, 'Couchly', 'Downloads');
       await expectLater(
         ensure(p.join(root, 'a.mkv'), customRoot: root),
         refusal(TizenDownloadRefusalReason.driveMissing),
@@ -193,7 +193,7 @@ void main() {
 
     test('refuses when storage fell back to internal behind the user', () async {
       await expectLater(
-        ensure(p.join(appData, 'downloads', 'a.mkv'), customRoot: p.join(usbRoot, 'Plezy', 'Downloads')),
+        ensure(p.join(appData, 'downloads', 'a.mkv'), customRoot: p.join(usbRoot, 'Couchly', 'Downloads')),
         refusal(TizenDownloadRefusalReason.driveMissing),
       );
     });
@@ -208,11 +208,11 @@ void main() {
   });
 
   group('usbLocations', () {
-    test('lists mounted, writable USB drives with their Plezy folder', () {
+    test('lists mounted, writable USB drives with their Couchly folder', () {
       final locations = support.usbLocations();
       expect(locations, hasLength(1));
       expect(locations.single.label, 'USBDriveA1');
-      expect(locations.single.path, p.join(usbRoot, 'Plezy', 'Downloads'));
+      expect(locations.single.path, p.join(usbRoot, 'Couchly', 'Downloads'));
       expect(locations.single.availableBytes, 100 * _gib);
       expect(locations.single.isFat, isFalse);
       // Listing writes nothing visible on the drive.

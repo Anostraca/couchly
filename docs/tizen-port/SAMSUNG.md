@@ -111,16 +111,17 @@ There is no separate `getLaunchAppControl()`: the launch request is the first ev
 `appControls`, and every later relaunch (from Smart Hub or another app while Plezy runs) arrives on
 the same stream.
 
-`deepLinkFromTizenAppControl` maps a request to the existing `plezy://` grammar
-(`lib/services/deep_links/deep_link.dart`) and the service hands it to
+`deepLinkFromTizenAppControl` maps a request to the existing link grammar
+(`lib/services/deep_links/deep_link.dart`), whose scheme is `couchly://` on Tizen (Couchly may not
+register Plezy's `plezy://`, see `docs/tizen-port/RELEASE.md`), and the service hands it to
 `DeepLinkService.instance.receive`, which keeps it until a profile session attaches. Accepted, first
-match wins: a `plezy://` URI; a `plezy://` value under extra key `url`/`uri`/`link`/`deeplink`;
+match wins: a `couchly://` URI; a `couchly://` value under extra key `url`/`uri`/`link`/`deeplink`;
 Samsung's Smart Hub `PAYLOAD` extra (`{"values": …}`, the convention web apps get from tiles); plain
 link parameters as extra data (`server`+`id`, `content_id`, `type`+`tmdb|tvdb|imdb|plex`, `channel`).
 A plain launch (operation `…/operation/default`, no link) does nothing.
 
 Example launch from another app or `app_launcher`: operation
-`http://tizen.org/appcontrol/operation/view`, URI `plezy://play?server=<id>&id=<item>`.
+`http://tizen.org/appcontrol/operation/view`, URI `couchly://play?server=<id>&id=<item>`.
 
 ## 4. Exit and termination
 
@@ -184,7 +185,7 @@ Tizen-only layer (`lib/services/tizen/tizen_storage.dart`, `tizen_download_suppo
   than 512 MB free, a file of 4 GB or more on FAT32, and a download whose USB drive was removed (or
   that would fall back to the internal flash behind the user's back). ENOSPC during a transfer is
   still a storage failure in the engine.
-- Location: Settings > Downloads lists mounted, writable USB drives (downloads go to `<drive>/Plezy/Downloads`, artwork to `<drive>/Plezy/artwork`);
+- Location: Settings > Downloads lists mounted, writable USB drives (downloads go to `<drive>/Couchly/Downloads`, artwork to `<drive>/Couchly/artwork`);
   "Reset to default" returns to the app data dir. Needs `http://tizen.org/privilege/externalstorage`.
 - Playback: the bridge hands AVPlay's CAPI player the bare path of a downloaded copy (with
   `startPosition`, which the plugin now forwards for files); sidecar subtitles (`file:` URIs) are read
@@ -205,10 +206,10 @@ and whether downloads keep running while the app is in the background (if not, t
 
 ```xml
 <ui-application ...>
-  <!-- plezy:// deep links from other apps and launchers -->
+  <!-- couchly:// deep links from other apps and launchers -->
   <app-control>
     <operation name="http://tizen.org/appcontrol/operation/view"/>
-    <uri name="plezy"/>
+    <uri name="couchly"/>
   </app-control>
 </ui-application>
 ```

@@ -383,6 +383,10 @@
     "selectFolder": "选择文件夹",
     "resetToDefault": "重置为默认",
     "currentPath": "当前路径：${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "下载位置已更改",
     "downloadLocationReset": "下载位置已重置为默认",
     "downloadLocationInvalid": "所选文件夹不可写入",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "在 Discord 上显示您正在观看的内容",
     "services": "服务",
     "servicesDescription": "连接 Trakt、MyAnimeList、Seerr 等",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "重新排序和隐藏媒体库",
     "companionRemoteServer": "远程控制服务器",
     "companionRemoteServerDescription": "允许同一网络中的移动设备控制此应用",
@@ -1375,7 +1380,8 @@
     "openSourceLicenses": "开源许可证",
     "versionLabel": "版本 ${version}",
     "appDescription": "一款精美的 Flutter Plex、Jellyfin 和 Emby 客户端",
-    "viewLicensesDescription": "查看第三方库的许可证"
+    "viewLicensesDescription": "查看第三方库的许可证",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "未找到 ${username}（${email}）的服务器",
@@ -1972,6 +1978,9 @@
     "serverErrorBitrate": "服务器错误：文件可能超过远程比特率限制",
     "storageFull": "为保护剩余存储空间，下载已停止。请释放空间或选择其他下载位置，然后重试。",
     "storageUnavailable": "无法检查可用存储空间，因此下载已停止。请检查下载位置后重试。",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "${count} 集已加入下载队列",
     "downloadDeleted": "下载已删除",
     "deleteConfirm": "要从此设备删除“${title}”吗？",
@@ -2280,6 +2289,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "外部播放器",

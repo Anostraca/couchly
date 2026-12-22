@@ -38,6 +38,8 @@ PlexMediaVersionDto _$PlexMediaVersionDtoFromJson(Map<String, dynamic> json) =>
       parts: _readMediaParts(json, 'parts') == null
           ? const []
           : _mediaPartsFromReadValue(_readMediaParts(json, 'parts')),
+      make: readStringField(json, 'make') as String?,
+      model: readStringField(json, 'model') as String?,
     );
 
 PlexLibraryDto _$PlexLibraryDtoFromJson(Map<String, dynamic> json) =>

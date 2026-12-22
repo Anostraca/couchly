@@ -60,7 +60,7 @@ class TizenJellyfinProfile {
       _condition('LessThanEqual', 'VideoFramerate', caps.maxFrameRate.round()),
     ];
     return <String, Object?>{
-      'Name': 'Plezy Tizen',
+      'Name': 'Couchly Tizen',
       'MaxStreamingBitrate': ?maxStreamingBitrate,
       'CodecProfiles': <Map<String, Object?>>[
         for (final codec in ['hevc', 'av1', 'vp9'])

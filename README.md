@@ -1,3 +1,12 @@
+> [!NOTE]
+> **This branch builds Couchly**, a Plex, Jellyfin and Emby client for Samsung TVs running Tizen 10 (2025 models and
+> newer, tested on the S95F). Couchly is based on [Plezy](https://github.com/edde746/plezy) and is not affiliated with
+> the Plezy project. Install it with [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) (TV in Developer Mode) from this
+> repository's [releases](https://github.com/Anostraca/couchly/releases). Couchly is free software under
+> [GPL-3.0](LICENSE); bundled third-party binaries are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md),
+> and the Tizen port is documented in [docs/tizen-port](docs/tizen-port/). The rest of this README is upstream
+> Plezy's.
+
 <h1>
   <img src="assets/plezy.png" alt="Plezy Logo" height="24" style="vertical-align: middle;" />
   Plezy

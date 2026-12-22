@@ -60,7 +60,7 @@ void main() {
     expect(find.text(t.settings.tizenNoUsbDrive), findsOneWidget);
   });
 
-  testWidgets('lists the drive with its free space and returns its Plezy folder', (tester) async {
+  testWidgets('lists the drive with its free space and returns its Couchly folder', (tester) async {
     final root = p.join(tmp.path, 'USBDriveA1');
     Directory(root).createSync();
     final support = TizenDownloadSupport(
@@ -90,6 +90,6 @@ void main() {
     expect(find.text(label), findsOneWidget);
     await tester.tap(find.text(label));
     await tester.pumpAndSettle();
-    expect(picked, p.join(root, 'Plezy', 'Downloads'));
+    expect(picked, p.join(root, 'Couchly', 'Downloads'));
   });
 }

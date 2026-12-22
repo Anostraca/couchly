@@ -339,6 +339,14 @@ class PlexMediaVersionDto {
   @JsonKey(readValue: _readMediaParts, fromJson: _mediaPartsFromReadValue)
   final List<MediaPart> parts;
 
+  /// Camera EXIF tags Plex puts on a photo's `Media` element (absent on
+  /// video and on photos without EXIF). Surfaced via [PlexMediaItem.raw]
+  /// for the photo viewer's info overlay.
+  @JsonKey(readValue: readStringField)
+  final String? make;
+  @JsonKey(readValue: readStringField)
+  final String? model;
+
   const PlexMediaVersionDto({
     required this.id,
     this.videoResolution,
@@ -351,6 +359,8 @@ class PlexMediaVersionDto {
     this.accessible,
     this.exists,
     this.parts = const [],
+    this.make,
+    this.model,
   });
 
   factory PlexMediaVersionDto.fromJson(Map<String, dynamic> json) => _$PlexMediaVersionDtoFromJson(json);
@@ -952,6 +962,9 @@ Map<String, Object?>? _rawMetadata(PlexMetadataDto dto) {
   if (dto.key != null) raw['key'] = dto.key;
   if (dto.skipChildren != null) raw['skipChildren'] = dto.skipChildren;
   if (dto.flattenSeasons != null) raw['flattenSeasons'] = dto.flattenSeasons;
+  final media = dto.mediaVersions?.firstOrNull;
+  if (media?.make case final make?) raw['cameraMake'] = make;
+  if (media?.model case final model?) raw['cameraModel'] = model;
   return raw.isEmpty ? null : raw;
 }
 

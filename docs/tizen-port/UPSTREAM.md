@@ -1,6 +1,6 @@
 # Merging upstream into the Tizen fork
 
-`origin` is the fork (git@github.com:Anostraca/plezy-tizen.git), `upstream` is edde746/plezy.
+`origin` is the fork (git@github.com:Anostraca/couchly.git), `upstream` is edde746/plezy.
 The Tizen port keeps its code in its own files and touches upstream files only with small,
 guarded branches, so a merge should conflict rarely.
 
@@ -48,6 +48,32 @@ Each is a one- or two-line guard; re-apply it if upstream rewrote the surroundin
   `gamepad_service.dart`, `prefs_recovery.dart`, `side_navigation_rail.dart`,
   `linux_keep_alive.dart`; Tizen branches before Linux in `device_identity.dart` and
   `logs_screen.dart`; mpv config and shader scope hidden in `playback_settings_screen.dart`.
+
+## Couchly branding (Tizen only)
+
+The Tizen build is distributed as Couchly (upstream `TRADEMARKS.md`). Upstream strings stay
+untouched; the Tizen-owned pieces are `lib/services/tizen/couchly_brand.dart` (name, scheme,
+feature flags), `couchly_strings.dart`, `upstream_service_guard.dart`, `lib/widgets/brand_logo.dart`,
+`assets/couchly.png`, `THIRD_PARTY_NOTICES.md` and the README note.
+
+- **Generated i18n conflicts:** `slang.yaml` sets `translation_overrides: true`, so every getter in
+  `lib/i18n/strings*.g.dart` differs from upstream's. On a conflict there, take either side and run
+  `dart run slang`; never resolve by hand.
+- **New "Plezy" strings:** `test/services/tizen/couchly_brand_test.dart` fails when a translation
+  names Plezy under a key `CouchlyStrings.brandedKeys` does not list; add the key (with its
+  parameters).
+- **New `*.plezy.app` uses:** `test/services/tizen/upstream_service_guard_test.dart` fails until the
+  new call site is gated on Tizen and listed there.
+- **Guarded one-liners in shared files** (re-apply if upstream rewrote the code): `appBrandName` in
+  `plex_config.dart`, `plex_client.dart`, `plex_auth_service.dart`, `plex_discover_client.dart`,
+  `jellyfin_auth_header.dart`, `media_image_helper.dart`, `watch_together_provider.dart`,
+  `profile_session_screen.dart`, `startup_diagnostics.dart`, `main.dart`; `DeepLink.scheme`;
+  `CouchlyStrings.apply` before both `LocaleSettings.setLocale` calls; `BrandLogo` in `main.dart`,
+  `auth_screen.dart`, `about_screen.dart`; `CouchlyBrand.trackersAvailable` in
+  `tracker_service_info.dart`, `tracker_coordinator.dart`, `trackers_provider.dart`,
+  `catalog_sources_provider.dart`; `CouchlyBrand.logUploadAvailable` in `logs_screen.dart` and
+  `startup_failure_view.dart`; `ensureNotUpstreamService` in `log_upload_service.dart` and
+  `oauth_proxy_client.dart`.
 
 ## After every merge
 

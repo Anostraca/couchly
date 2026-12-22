@@ -33,6 +33,7 @@ import '../../services/background_work_diagnostics_service.dart';
 import '../../services/settings_service.dart' as settings;
 import '../../services/settings_mutation_service.dart';
 import '../../services/supporter/supporter_mode.dart';
+import '../../services/tizen/couchly_brand.dart';
 import '../../widgets/background_download_warning_banner.dart';
 import '../../services/update_service.dart';
 import '../../utils/dialogs.dart';
@@ -337,7 +338,11 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
             if (info.isConnected(context)) info.displayName,
           if (seerr.isConnected) t.services.names.seerr,
         ];
-        final subtitle = connectedNames.isEmpty ? t.settings.servicesDescription : connectedNames.join(' · ');
+        // Couchly (Tizen) ships without the trackers, so only Seerr is offered.
+        final emptySubtitle = CouchlyBrand.trackersAvailable
+            ? t.settings.servicesDescription
+            : t.settings.servicesDescriptionSeerrOnly;
+        final subtitle = connectedNames.isEmpty ? emptySubtitle : connectedNames.join(' · ');
         return SettingNavigationTile(
           focusNode: _focusTracker.get(_kServices),
           icon: Symbols.sync_rounded,

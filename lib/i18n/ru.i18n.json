@@ -383,6 +383,10 @@
     "selectFolder": "Выбрать папку",
     "resetToDefault": "Сбросить по умолчанию",
     "currentPath": "Текущий: ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "Место загрузки изменено",
     "downloadLocationReset": "Место загрузки сброшено по умолчанию",
     "downloadLocationInvalid": "Выбранная папка недоступна для записи",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Показывать, что вы смотрите, в Discord",
     "services": "Сервисы",
     "servicesDescription": "Подключите Trakt, MyAnimeList, Seerr и другие",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "Изменять порядок и скрывать библиотеки",
     "companionRemoteServer": "Сервер удалённого управления",
     "companionRemoteServerDescription": "Разрешить мобильным устройствам в сети управлять этим приложением",
@@ -1390,7 +1395,8 @@
     "openSourceLicenses": "Лицензии открытого ПО",
     "versionLabel": "Версия ${version}",
     "appDescription": "Красивый клиент Plex, Jellyfin и Emby на Flutter",
-    "viewLicensesDescription": "Просмотр лицензий сторонних библиотек"
+    "viewLicensesDescription": "Просмотр лицензий сторонних библиотек",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "Серверы не найдены для ${username} (${email})",
@@ -2008,6 +2014,9 @@
     "serverErrorBitrate": "Ошибка сервера: файл может превышать установленное на сервере ограничение битрейта",
     "storageFull": "Загрузки остановлены, чтобы сохранить свободное место. Освободите место или выберите другое расположение для загрузок и повторите попытку.",
     "storageUnavailable": "Загрузки остановлены, так как не удалось проверить доступное место. Проверьте место загрузки и повторите попытку.",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "${count} эпизодов поставлено в очередь загрузки",
     "downloadDeleted": "Загрузка удалена",
     "deleteConfirm": "Удалить \"${title}\" с этого устройства?",
@@ -2316,6 +2325,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "Внешний плеер",

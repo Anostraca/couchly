@@ -403,6 +403,7 @@
     "discordRichPresenceDescription": "Show what you're watching on Discord",
     "services": "Services",
     "servicesDescription": "Connect Trakt, MyAnimeList, Seerr, and more",
+    "servicesDescriptionSeerrOnly": "Connect Seerr",
     "manageLibrariesDescription": "Reorder and hide libraries",
     "companionRemoteServer": "Companion Remote Server",
     "companionRemoteServerDescription": "Allow mobile devices on your network to control this app",
@@ -1384,7 +1385,8 @@
     "openSourceLicenses": "Open Source Licenses",
     "versionLabel": "Version ${version}",
     "appDescription": "A beautiful Plex, Jellyfin, and Emby client for Flutter",
-    "viewLicensesDescription": "View licenses of third-party libraries"
+    "viewLicensesDescription": "View licenses of third-party libraries",
+    "forkCredit": "Couchly is based on Plezy (github.com/edde746/plezy) and is not affiliated with it. Source: github.com/Anostraca/couchly (GPL-3.0)"
   },
   "serverSelection": {
     "noServersFoundForAccount": "No servers found for ${username} (${email})",
@@ -2299,6 +2301,20 @@
     "audioTranscode": "${from} → ${to} (TV can't pass ${from})",
     "subtitleBurnIn": "${from} subtitles burned in by the server (HDR may be lost)",
     "burnInWarning": "These subtitles are images the TV can't draw, so the server burns them into the picture. HDR may be lost."
+  },
+  "photos": {
+    "errorContext": "photos",
+    "emptyLibrary": "This photo library is empty",
+    "emptyAlbum": "This album is empty",
+    "loadFailed": "Couldn't load this photo",
+    "position": "${current} / ${total}",
+    "slideshowInterval": "Slideshow every ${seconds} s",
+    "startSlideshow": "Start slideshow",
+    "stopSlideshow": "Stop slideshow",
+    "changeInterval": "Change slideshow interval",
+    "previous": "Previous photo",
+    "next": "Next photo",
+    "keyHints": "◀ ▶ browse · OK info · ▲ ▼ interval · Play slideshow"
   },
   "externalPlayer": {
     "title": "External Player",

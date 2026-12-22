@@ -35,6 +35,7 @@ import '../services/trackers/simkl/simkl_client.dart';
 import '../services/trackers/trakt/trakt_client.dart';
 import 'seerr_account_provider.dart';
 import 'trackers_provider.dart';
+import '../services/tizen/couchly_brand.dart';
 import '../utils/platform_detector.dart';
 import '../utils/app_logger.dart';
 
@@ -348,12 +349,14 @@ class CatalogSourcesProvider extends ChangeNotifier with DisposableChangeNotifie
   /// Proxy-provider update hook: rebuild a source when its catalog client
   /// was rebound (connect/disconnect/profile switch).
   void update(TrackersProvider trackers, SeerrAccountProvider seerr) {
+    // Couchly (Tizen) ships without trackers, so no tracker catalog either.
+    final withTrackers = CouchlyBrand.trackersAvailable;
     var changed = false;
-    changed = _trakt.update(trackers.traktCatalogClient) || changed;
-    changed = _mal.update(trackers.malCatalogClient) || changed;
-    changed = _anilist.update(trackers.anilistCatalogClient) || changed;
-    changed = _simkl.update(trackers.simklCatalogClient) || changed;
-    changed = _mdblist.update(trackers.mdblistCatalogClient) || changed;
+    changed = _trakt.update(withTrackers ? trackers.traktCatalogClient : null) || changed;
+    changed = _mal.update(withTrackers ? trackers.malCatalogClient : null) || changed;
+    changed = _anilist.update(withTrackers ? trackers.anilistCatalogClient : null) || changed;
+    changed = _simkl.update(withTrackers ? trackers.simklCatalogClient : null) || changed;
+    changed = _mdblist.update(withTrackers ? trackers.mdblistCatalogClient : null) || changed;
     changed = _seerr.update(seerr.catalogClient) || changed;
     if (changed) {
       _invalidateWatchlistCandidates();

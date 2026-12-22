@@ -25,6 +25,7 @@ import '../services/trackers/tracker_account_store.dart';
 import '../services/trackers/tracker_connect_runner.dart';
 import '../services/trackers/tracker_constants.dart';
 import '../services/trackers/tracker_coordinator.dart';
+import '../services/tizen/couchly_brand.dart';
 import '../services/trackers/tracker_session.dart';
 import '../services/trackers/tracker_username_enricher.dart';
 import '../utils/app_logger.dart';
@@ -198,7 +199,10 @@ class TrackersProvider extends ChangeNotifier with DisposableChangeNotifierMixin
     // that races this load only suppresses its own service (whose generation
     // moves) rather than dropping the freshly-loaded sessions for the others.
     final rebinds = [for (final slot in _slots) slot.rebindGeneration];
-    final results = await Future.wait<TrackerSession?>([for (final slot in _slots) slot.store.load(userUuid)]);
+    // Couchly (Tizen) ships without trackers: no stored session ever binds.
+    final results = await Future.wait<TrackerSession?>([
+      for (final slot in _slots) CouchlyBrand.trackersAvailable ? slot.store.load(userUuid) : Future.value(),
+    ]);
     if (!_isCurrentProfileBinding(userUuid, generation)) return;
     for (var i = 0; i < _slots.length; i++) {
       final slot = _slots[i];

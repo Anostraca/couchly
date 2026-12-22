@@ -383,6 +383,10 @@
     "selectFolder": "Избери папка",
     "resetToDefault": "Върни по подразбиране",
     "currentPath": "Текущ: ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "Местоположението за изтегляния е променено",
     "downloadLocationReset": "Местоположението за изтегляния е върнато по подразбиране",
     "downloadLocationInvalid": "Избраната папка не е записваема",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Показвай какво гледате в Discord",
     "services": "Услуги",
     "servicesDescription": "Свържи Trakt, MyAnimeList, Seerr и още",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "Пренареждай и скривай библиотеки",
     "companionRemoteServer": "Сървър за дистанционно управление",
     "companionRemoteServerDescription": "Позволи на мобилни устройства във вашата мрежа да управляват това приложение",
@@ -1380,7 +1385,8 @@
     "openSourceLicenses": "Лицензи с отворен код",
     "versionLabel": "Версия ${version}",
     "appDescription": "Красив клиент за Plex, Jellyfin и Emby, създаден с Flutter",
-    "viewLicensesDescription": "Виж лицензите на библиотеки на трети страни"
+    "viewLicensesDescription": "Виж лицензите на библиотеки на трети страни",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "Не са намерени сървъри за ${username} (${email})",
@@ -1984,6 +1990,9 @@
     "serverErrorBitrate": "Грешка на сървъра: файлът може да надвишава лимита за отдалечен битрейт",
     "storageFull": "Изтеглянията бяха спрени, за да се запази свободното място. Освободете място или изберете друго място за изтегляне и опитайте отново.",
     "storageUnavailable": "Изтеглянията бяха спрени, защото наличното място не можа да бъде проверено. Проверете местоположението за изтегляне и опитайте отново.",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "${count} епизода са добавени в опашката за изтегляне",
     "downloadDeleted": "Изтеглянето е изтрито",
     "deleteConfirm": "Да се изтрие ли \"${title}\" от това устройство?",
@@ -2292,6 +2301,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "Външен плеър",

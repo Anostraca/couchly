@@ -383,6 +383,10 @@
     "selectFolder": "Mappa kiválasztása",
     "resetToDefault": "Visszaállítás alapértelmezettre",
     "currentPath": "Jelenlegi: ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "A letöltési hely megváltozott",
     "downloadLocationReset": "A letöltési hely visszaállt az alapértelmezettre",
     "downloadLocationInvalid": "A kiválasztott mappa nem írható",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Megjeleníti a Discordon, hogy éppen mit nézel",
     "services": "Szolgáltatások",
     "servicesDescription": "Trakt, MyAnimeList, Seerr és egyéb szolgáltatások csatlakoztatása",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "Könyvtárak sorrendjének módosítása és elrejtése",
     "companionRemoteServer": "Kísérőtávirányító szervere",
     "companionRemoteServerDescription": "Lehetővé teszi, hogy a hálózaton lévő mobileszközökről vezéreld az alkalmazást",
@@ -1380,7 +1385,8 @@
     "openSourceLicenses": "Nyílt forráskódú licencek",
     "versionLabel": "Verzió: ${version}",
     "appDescription": "Gyönyörű Flutter-kliens a Plexhez, a Jellyfinhez és az Embyhez",
-    "viewLicensesDescription": "Külső fejlesztésű programkönyvtárak licenceinek megtekintése"
+    "viewLicensesDescription": "Külső fejlesztésű programkönyvtárak licenceinek megtekintése",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "Nem találhatók szerverek ehhez a fiókhoz: ${username} (${email})",
@@ -1984,6 +1990,9 @@
     "serverErrorBitrate": "Szerverhiba: a fájl meghaladhatja a távoli bitrátakorlátot",
     "storageFull": "A letöltések leálltak a szabad tárhely védelme érdekében. Szabadíts fel helyet, vagy válassz másik letöltési helyet, majd próbáld újra.",
     "storageUnavailable": "A letöltések leálltak, mert a rendelkezésre álló tárhely nem ellenőrizhető. Ellenőrizd a letöltési helyet, majd próbáld újra.",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "${count} epizód letöltésre sorba állítva",
     "downloadDeleted": "Letöltés törölve",
     "deleteConfirm": "Törlöd a következőt: \"${title}\" erről az eszközről?",
@@ -2292,6 +2301,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "Külső lejátszó",

@@ -383,6 +383,10 @@
     "selectFolder": "選擇資料夾",
     "resetToDefault": "重設為預設值",
     "currentPath": "目前路徑：${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "下載位置已變更",
     "downloadLocationReset": "下載位置已重設為預設值",
     "downloadLocationInvalid": "所選資料夾不具寫入權限",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "在 Discord 上顯示您正在觀看的內容",
     "services": "外部服務",
     "servicesDescription": "連結 Trakt、MyAnimeList、Seerr 等服務",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "重新排序與隱藏媒體庫",
     "companionRemoteServer": "隨身遙控器伺服器",
     "companionRemoteServerDescription": "允許區域網路中的行動裝置控制此應用程式",
@@ -1375,7 +1380,8 @@
     "openSourceLicenses": "開源授權條款",
     "versionLabel": "版本 ${version}",
     "appDescription": "一款精美的 Plex、Jellyfin 與 Emby Flutter 用戶端",
-    "viewLicensesDescription": "查看第三方套件的授權條款"
+    "viewLicensesDescription": "查看第三方套件的授權條款",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "找不到 ${username}（${email}） 的伺服器",
@@ -1972,6 +1978,9 @@
     "serverErrorBitrate": "伺服器錯誤：檔案位元率可能超過遠端位元率限制",
     "storageFull": "為保護剩餘儲存空間，下載已停止。請釋出空間或選擇其他下載位置，然後再試一次。",
     "storageUnavailable": "無法檢查可用儲存空間，因此下載已停止。請檢查下載位置後再試一次。",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "已將 ${count} 集影片加入下載佇列",
     "downloadDeleted": "下載內容已刪除",
     "deleteConfirm": "確定要從此裝置刪除「${title}」嗎？",
@@ -2280,6 +2289,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "外部播放器",

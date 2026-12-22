@@ -383,6 +383,10 @@
     "selectFolder": "Jildni tanlash",
     "resetToDefault": "Standart holatga qaytarish",
     "currentPath": "Joriy: ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "Yuklash joyi oʻzgartirildi",
     "downloadLocationReset": "Yuklash joyi standart holatga qaytarildi",
     "downloadLocationInvalid": "Tanlangan jildga yozib boʻlmadi",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Discord-da nima tomosha qilayotganingizni koʻrsatish",
     "services": "Xizmatlar",
     "servicesDescription": "Trakt, MyAnimeList, Seerr va boshqalarni ulang",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "Kutubxonalarni tartiblash va yashirish",
     "companionRemoteServer": "Yordamchi pult serveri",
     "companionRemoteServerDescription": "Tarmoqdagi mobil qurilmalarga ushbu ilovani boshqarishga ruxsat berish",
@@ -1380,7 +1385,8 @@
     "openSourceLicenses": "Ochiq kodli litsenziyalar",
     "versionLabel": "Versiya ${version}",
     "appDescription": "Flutter asosidagi qulay Plex, Jellyfin va Emby mijozi",
-    "viewLicensesDescription": "Uchinchi tomon kutubxonalarining litsenziyalarini koʻrish"
+    "viewLicensesDescription": "Uchinchi tomon kutubxonalarining litsenziyalarini koʻrish",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "${username} (${email}) uchun serverlar topilmadi",
@@ -1984,6 +1990,9 @@
     "serverErrorBitrate": "Server xatoligi: fayl tezlik cheklovidan oshgan boʻlishi mumkin",
     "storageFull": "Boʻsh xotirani saqlash uchun yuklashlar toʻxtatildi. Joy boʻshating yoki boshqa yuklash joyini tanlang, soʻng qayta urinib koʻring.",
     "storageUnavailable": "Boʻsh xotirani tekshirib boʻlmagani uchun yuklamalar toʻxtatildi. Yuklash joyini tekshirib, qaytadan urinib koʻring.",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "${count} qism yuklash navbatiga qoʻshildi",
     "downloadDeleted": "Yuklama oʻchirildi",
     "deleteConfirm": "\"${title}\" ushbu qurilmadan oʻchirilsinmi?",
@@ -2292,6 +2301,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "Tashqi pleyer",

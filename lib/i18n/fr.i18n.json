@@ -383,6 +383,10 @@
     "selectFolder": "Sélectionner un dossier",
     "resetToDefault": "Réinitialiser les paramètres par défaut",
     "currentPath": "Actuel : ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "Emplacement de téléchargement modifié",
     "downloadLocationReset": "Emplacement de téléchargement réinitialisé à la valeur par défaut",
     "downloadLocationInvalid": "Le dossier sélectionné n'est pas accessible en écriture",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Afficher sur Discord ce que vous regardez",
     "services": "Services",
     "servicesDescription": "Connecter Trakt, MyAnimeList, Seerr et d’autres services",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "Réorganiser et masquer les bibliothèques",
     "companionRemoteServer": "Serveur de télécommande",
     "companionRemoteServerDescription": "Autoriser les appareils mobiles de votre réseau à contrôler cette application",
@@ -1380,7 +1385,8 @@
     "openSourceLicenses": "Licences libres",
     "versionLabel": "Version ${version}",
     "appDescription": "Un magnifique client Plex, Jellyfin et Emby pour Flutter",
-    "viewLicensesDescription": "Afficher les licences des bibliothèques tierces"
+    "viewLicensesDescription": "Afficher les licences des bibliothèques tierces",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "Aucun serveur trouvé pour ${username} (${email})",
@@ -1984,6 +1990,9 @@
     "serverErrorBitrate": "Erreur du serveur : le fichier peut dépasser la limite de débit distant",
     "storageFull": "Les téléchargements ont été arrêtés pour préserver l’espace de stockage disponible. Libérez de l’espace ou choisissez un autre emplacement de téléchargement, puis réessayez.",
     "storageUnavailable": "Les téléchargements ont été arrêtés car l’espace de stockage disponible n’a pas pu être vérifié. Vérifiez l’emplacement de téléchargement, puis réessayez.",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "${count} épisodes en attente de téléchargement",
     "downloadDeleted": "Téléchargement supprimé",
     "deleteConfirm": "Supprimer « ${title} » de cet appareil ?",
@@ -2292,6 +2301,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "Lecteur externe",

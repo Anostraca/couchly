@@ -383,6 +383,10 @@
     "selectFolder": "Välj mapp",
     "resetToDefault": "Återställ standard",
     "currentPath": "Aktuell: ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "Nedladdningsplats ändrad",
     "downloadLocationReset": "Nedladdningsplats återställd till standard",
     "downloadLocationInvalid": "Vald mapp är inte skrivbar",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Visa vad du tittar på i Discord",
     "services": "Tjänster",
     "servicesDescription": "Anslut Trakt, MyAnimeList, Seerr med mera",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "Ordna om och dölj bibliotek",
     "companionRemoteServer": "Server för fjärrkontroll",
     "companionRemoteServerDescription": "Tillåt att mobila enheter i nätverket styr appen",
@@ -1380,7 +1385,8 @@
     "openSourceLicenses": "Licenser för öppen källkod",
     "versionLabel": "Version ${version}",
     "appDescription": "En vacker Plex-, Jellyfin- och Emby-klient för Flutter",
-    "viewLicensesDescription": "Visa licenser för tredjepartsbibliotek"
+    "viewLicensesDescription": "Visa licenser för tredjepartsbibliotek",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "Inga servrar hittades för ${username} (${email})",
@@ -1984,6 +1990,9 @@
     "serverErrorBitrate": "Serverfel: filen kan överskrida serverns bithastighetsgräns",
     "storageFull": "Nedladdningarna stoppades för att skydda det lediga lagringsutrymmet. Frigör utrymme eller välj en annan nedladdningsplats och försök igen.",
     "storageUnavailable": "Nedladdningarna stoppades eftersom det lediga lagringsutrymmet inte kunde kontrolleras. Kontrollera nedladdningsplatsen och försök igen.",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "${count} avsnitt köade för nedladdning",
     "downloadDeleted": "Nedladdning borttagen",
     "deleteConfirm": "Ta bort \"${title}\" från den här enheten?",
@@ -2292,6 +2301,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "Extern spelare",

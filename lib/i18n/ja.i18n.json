@@ -383,6 +383,10 @@
     "selectFolder": "フォルダを選択",
     "resetToDefault": "デフォルトに戻す",
     "currentPath": "現在: ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "ダウンロード場所を変更しました",
     "downloadLocationReset": "ダウンロード場所をデフォルトにリセットしました",
     "downloadLocationInvalid": "選択したフォルダは書き込みできません",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Discordで視聴中の内容を表示",
     "services": "サービス",
     "servicesDescription": "Trakt、MyAnimeList、Seerrなどを接続",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "ライブラリを並べ替えたり非表示にしたりできます",
     "companionRemoteServer": "コンパニオンリモートサーバー",
     "companionRemoteServerDescription": "ネットワーク上のモバイルデバイスからこのアプリを操作できるようにする",
@@ -1375,7 +1380,8 @@
     "openSourceLicenses": "オープンソースライセンス",
     "versionLabel": "バージョン ${version}",
     "appDescription": "Flutter製の美しいPlex・Jellyfin・Embyクライアント",
-    "viewLicensesDescription": "サードパーティライブラリのライセンスを表示"
+    "viewLicensesDescription": "サードパーティライブラリのライセンスを表示",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "${username} (${email})のサーバーが見つかりません",
@@ -1972,6 +1978,9 @@
     "serverErrorBitrate": "サーバーエラー: ファイルがリモートビットレート制限を超えている可能性があります",
     "storageFull": "空き容量を確保するため、ダウンロードを停止しました。空き容量を確保するか、別のダウンロード先を選んでから、もう一度お試しください。",
     "storageUnavailable": "空き容量を確認できなかったため、ダウンロードを停止しました。ダウンロード先を確認してから、もう一度お試しください。",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "${count}エピソードをダウンロードキューに追加しました",
     "downloadDeleted": "ダウンロードを削除しました",
     "deleteConfirm": "このデバイスから「${title}」を削除しますか？",
@@ -2280,6 +2289,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "外部プレーヤー",

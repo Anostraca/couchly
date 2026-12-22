@@ -383,6 +383,10 @@
     "selectFolder": "Klasör Seç",
     "resetToDefault": "Varsayılana Sıfırla",
     "currentPath": "Mevcut: ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "İndirme konumu değiştirildi",
     "downloadLocationReset": "İndirme konumu varsayılana sıfırlandı",
     "downloadLocationInvalid": "Seçilen klasöre yazılamıyor",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Discord'da ne izlediğinizi gösterin",
     "services": "Servisler",
     "servicesDescription": "Trakt, MyAnimeList, Seerr ve daha fazlasını bağlayın",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "Kitaplıkları yeniden sıralayın ve gizleyin",
     "companionRemoteServer": "Yardımcı Uzaktan Kumanda Sunucusu",
     "companionRemoteServerDescription": "Ağınızdaki mobil cihazların bu uygulamayı kontrol etmesine izin verin",
@@ -1380,7 +1385,8 @@
     "openSourceLicenses": "Açık Kaynak Lisansları",
     "versionLabel": "Sürüm ${version}",
     "appDescription": "Flutter için şık bir Plex, Jellyfin ve Emby istemcisi",
-    "viewLicensesDescription": "Üçüncü taraf kütüphanelerin lisanslarını görüntüleyin"
+    "viewLicensesDescription": "Üçüncü taraf kütüphanelerin lisanslarını görüntüleyin",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "${username} (${email}) için sunucu bulunamadı",
@@ -1984,6 +1990,9 @@
     "serverErrorBitrate": "Sunucu hatası: dosya uzak bit hızı sınırını aşıyor olabilir",
     "storageFull": "Kullanılabilir depolama alanını korumak için indirmeler durduruldu. Alan boşaltın veya başka bir indirme konumu seçin, ardından tekrar deneyin.",
     "storageUnavailable": "Kullanılabilir depolama alanı kontrol edilemediği için indirmeler durduruldu. İndirme konumunu kontrol edip tekrar deneyin.",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "İndirmek için ${count} bölüm kuyruğa alındı",
     "downloadDeleted": "İndirme silindi",
     "deleteConfirm": "\"${title}\" bu cihazdan silinsin mi?",
@@ -2292,6 +2301,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "Harici Oynatıcı",

@@ -12,6 +12,7 @@ import '../../utils/app_logger.dart';
 import '../../utils/formatters.dart';
 import '../../utils/platform_detector.dart';
 import 'tizen_storage.dart';
+import 'couchly_brand.dart';
 
 /// Why a download was refused before it started on the TV.
 enum TizenDownloadRefusalReason { driveMissing, tooLargeForFat, insufficientSpace }
@@ -168,7 +169,7 @@ class TizenDownloadSupport {
   }
 
   /// Mounted USB drives the app can write to, for the location picker. The
-  /// download root on a drive is `Plezy/Downloads`.
+  /// download root on a drive is `Couchly/Downloads`.
   List<TizenDownloadLocation> usbLocations() {
     final mounts = _native.procMounts();
     return [
@@ -176,8 +177,8 @@ class TizenDownloadSupport {
         if (v.isExternal && v.isMountedWritable && v.root.isNotEmpty && probeWritable(v.root))
           (
             label: v.label,
-            // Artwork goes next to a custom root (`Plezy/artwork`), not at the drive root.
-            path: p.join(v.root, 'Plezy', 'Downloads'),
+            // Artwork goes next to a custom root (`Couchly/artwork`), not at the drive root.
+            path: p.join(v.root, CouchlyBrand.name, 'Downloads'),
             availableBytes: _native.capacityOf(v.root)?.available ?? v.availableBytes,
             totalBytes: _native.capacityOf(v.root)?.total ?? v.totalBytes,
             isFat: mounts != null && isFatFilesystem(filesystemTypeFor(v.root, mounts)),

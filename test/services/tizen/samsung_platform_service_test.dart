@@ -5,6 +5,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/services/tizen/samsung_platform_service.dart';
+import 'package:plezy/utils/platform_detector.dart';
 import 'package:plezy_tizen_platform/plezy_tizen_platform.dart';
 
 void main() {
@@ -116,19 +117,23 @@ void main() {
   });
 
   group('app control', () {
+    // Couchly registers couchly://, the scheme DeepLink speaks on Tizen.
+    setUp(() => TvDetectionService.debugSetTizenOverride(true));
+    tearDown(() => TvDetectionService.debugSetTizenOverride(null));
+
     Future<void> send(Map<String, Object?> event) async {
       appControlEvents.add(event);
       await pumpEventQueue();
     }
 
-    test('hands a plezy URI to the deep link service', () async {
+    test('hands a couchly URI to the deep link service', () async {
       await service.init();
       await send({
         'operation': 'http://tizen.org/appcontrol/operation/view',
-        'uri': 'plezy://play?server=abc&id=42',
+        'uri': 'couchly://play?server=abc&id=42',
         'extraData': <Object?, Object?>{},
       });
-      expect(links, ['plezy://play?server=abc&id=42']);
+      expect(links, ['couchly://play?server=abc&id=42']);
     });
 
     test('maps item parameters in extra data to a play link', () async {
@@ -137,7 +142,7 @@ void main() {
         'operation': 'http://tizen.org/appcontrol/operation/view',
         'extraData': <Object?, Object?>{'server': 'abc', 'id': '42'},
       });
-      expect(links, ['plezy://play?server=abc&id=42']);
+      expect(links, ['couchly://play?server=abc&id=42']);
     });
 
     test('ignores a plain launch', () async {

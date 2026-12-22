@@ -89,6 +89,7 @@ import 'tizen/plex_embedded_subtitles.dart';
 import 'tizen/tizen_media_capabilities.dart';
 import 'tizen/tizen_plex_playback.dart';
 import 'tizen/tizen_plex_profile.dart';
+import 'tizen/couchly_brand.dart';
 import '../utils/platform_detector.dart';
 
 part 'plex_client/parts/live_tv.dart';
@@ -822,8 +823,8 @@ class PlexClient
       final headers = <String, String>{'X-Plex-Token': token};
       if (clientIdentifier != null) {
         headers['X-Plex-Client-Identifier'] = clientIdentifier;
-        headers['X-Plex-Product'] = 'Plezy';
-        headers['X-Plex-Device-Name'] = sanitizeHeaderValue(identity.deviceName) ?? 'Plezy';
+        headers['X-Plex-Product'] = appBrandName;
+        headers['X-Plex-Device-Name'] = sanitizeHeaderValue(identity.deviceName) ?? appBrandName;
       }
 
       final response = await client.get('/', headers: headers, timeout: timeout);

@@ -383,6 +383,10 @@
     "selectFolder": "Selecionar pasta",
     "resetToDefault": "Repor predefinição",
     "currentPath": "Atual: ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "Local de transferência alterado",
     "downloadLocationReset": "Local de transferência reposto para o predefinido",
     "downloadLocationInvalid": "Não é possível escrever na pasta selecionada",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Mostrar no Discord o que está a ver",
     "services": "Serviços",
     "servicesDescription": "Ligue Trakt, MyAnimeList, Seerr e mais",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "Reordene e oculte bibliotecas",
     "companionRemoteServer": "Servidor de comando remoto",
     "companionRemoteServerDescription": "Permitir que dispositivos móveis na sua rede controlem esta aplicação",
@@ -1380,7 +1385,8 @@
     "openSourceLicenses": "Licenças de código aberto",
     "versionLabel": "Versão ${version}",
     "appDescription": "Um belo cliente de Plex, Jellyfin e Emby feito com Flutter",
-    "viewLicensesDescription": "Ver as licenças de bibliotecas de terceiros"
+    "viewLicensesDescription": "Ver as licenças de bibliotecas de terceiros",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "Nenhum servidor encontrado para ${username} (${email})",
@@ -1984,6 +1990,9 @@
     "serverErrorBitrate": "Erro do servidor: o ficheiro pode exceder o limite remoto de taxa de bits",
     "storageFull": "As transferências foram interrompidas para proteger o espaço disponível. Liberte espaço ou escolha outro local de transferência e tente novamente.",
     "storageUnavailable": "As transferências foram interrompidas porque não foi possível verificar o armazenamento disponível. Verifique o local de transferência e tente novamente.",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "${count} episódios na fila de transferência",
     "downloadDeleted": "Transferência eliminada",
     "deleteConfirm": "Eliminar \"${title}\" deste dispositivo?",
@@ -2292,6 +2301,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "Reprodutor externo",

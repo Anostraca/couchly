@@ -383,6 +383,10 @@
     "selectFolder": "Vybrat složku",
     "resetToDefault": "Obnovit výchozí",
     "currentPath": "Aktuální: ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "Umístění stahování změněno",
     "downloadLocationReset": "Umístění stahování obnoveno na výchozí",
     "downloadLocationInvalid": "Do vybrané složky nelze zapisovat",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Zobrazit na Discordu, co sledujete",
     "services": "Služby",
     "servicesDescription": "Připojit Trakt, MyAnimeList, Seerr a další",
+    "servicesDescriptionSeerrOnly": "Připojit Seerr",
     "manageLibrariesDescription": "Změnit pořadí a skrýt knihovny",
     "companionRemoteServer": "Server pro ovladač",
     "companionRemoteServerDescription": "Povolit mobilním zařízením v síti ovládat tuto aplikaci",
@@ -1390,7 +1395,8 @@
     "openSourceLicenses": "Licence open source",
     "versionLabel": "Verze ${version}",
     "appDescription": "Krásný klient pro Plex, Jellyfin a Emby ve Flutteru",
-    "viewLicensesDescription": "Zobrazit licence knihoven třetích stran"
+    "viewLicensesDescription": "Zobrazit licence knihoven třetích stran",
+    "forkCredit": "Couchly vychází z aplikace Plezy (github.com/edde746/plezy) a není s ní nijak spojena. Zdrojový kód: github.com/Anostraca/couchly (GPL-3.0)"
   },
   "serverSelection": {
     "noServersFoundForAccount": "Pro ${username} (${email}) nebyly nalezeny žádné servery",
@@ -2008,6 +2014,9 @@
     "serverErrorBitrate": "Chyba serveru: soubor může překračovat limit datového toku pro vzdálený přístup",
     "storageFull": "Stahování zastaveno kvůli ochraně volného místa. Uvolněte místo nebo zvolte jiné umístění a zkuste to znovu.",
     "storageUnavailable": "Stahování zastaveno, protože nešlo ověřit volné místo. Zkontrolujte umístění stahování a zkuste to znovu.",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "Epizody ve frontě ke stažení: ${count}",
     "downloadDeleted": "Stažená položka smazána",
     "deleteConfirm": "Smazat „${title}“ z tohoto zařízení?",
@@ -2316,6 +2325,20 @@
     "audioTranscode": "${from} → ${to} (TV nepropustí ${from})",
     "subtitleBurnIn": "Titulky ${from} vypálené serverem (HDR může být ztraceno)",
     "burnInWarning": "Tyto titulky jsou obrázky, které TV neumí vykreslit, proto je server vypálí do obrazu. HDR může být ztraceno."
+  },
+  "photos": {
+    "errorContext": "fotky",
+    "emptyLibrary": "Tato knihovna fotek je prázdná",
+    "emptyAlbum": "Toto album je prázdné",
+    "loadFailed": "Fotku se nepodařilo načíst",
+    "position": "${current} / ${total}",
+    "slideshowInterval": "Prezentace po ${seconds} s",
+    "startSlideshow": "Spustit prezentaci",
+    "stopSlideshow": "Zastavit prezentaci",
+    "changeInterval": "Změnit interval prezentace",
+    "previous": "Předchozí fotka",
+    "next": "Další fotka",
+    "keyHints": "◀ ▶ procházet · OK informace · ▲ ▼ interval · Play prezentace"
   },
   "externalPlayer": {
     "title": "Externí přehrávač",

@@ -610,6 +610,20 @@ void main() {
         expect(find.text(t.settings.crashReporting), tizen ? findsNothing : findsOneWidget);
       },
     );
+
+    testWidgets(
+      'services subtitle ${tizen ? 'offers only Seerr on Tizen, which ships without trackers' : 'lists the trackers elsewhere'}',
+      (tester) async {
+        TvDetectionService.debugSetTizenOverride(tizen);
+        addTearDown(() => TvDetectionService.debugSetTizenOverride(null));
+        final harness = await _pumpSettingsScreen(tester);
+        addTearDown(() => harness.dispose(tester));
+
+        expect(find.text(t.settings.services), findsOneWidget);
+        expect(find.text(t.settings.servicesDescriptionSeerrOnly), tizen ? findsOneWidget : findsNothing);
+        expect(find.text(t.settings.servicesDescription), tizen ? findsNothing : findsOneWidget);
+      },
+    );
   }
 }
 

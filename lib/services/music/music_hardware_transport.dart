@@ -51,6 +51,17 @@ class MusicHardwareTransportHandler {
 
   bool _registered = false;
 
+  static final Set<bool Function()> _foregroundOwners = {};
+
+  /// Lets a foreground screen that drives transport keys itself (the photo
+  /// slideshow) take them from every music session while [isActive] returns
+  /// true: the handler then leaves those keys to the focused screen. Returns
+  /// the release callback; call it when the screen goes away.
+  static VoidCallback claimForegroundTransport(bool Function() isActive) {
+    _foregroundOwners.add(isActive);
+    return () => _foregroundOwners.remove(isActive);
+  }
+
   /// Install the global key handler. No-op off Android and when already
   /// registered.
   void register() {
@@ -68,6 +79,7 @@ class MusicHardwareTransportHandler {
 
   bool _handleKeyEvent(KeyEvent event) {
     if (!_hasActiveSession()) return false;
+    if (_foregroundOwners.any((isActive) => isActive())) return false;
     final action = _actionFor(event.logicalKey);
     if (action == null) return false;
     // Act on the initial press only; consume the whole down/repeat/up burst so

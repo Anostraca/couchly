@@ -383,6 +383,10 @@
     "selectFolder": "Velg mappe",
     "resetToDefault": "Tilbakestill til standard",
     "currentPath": "Gjeldende: ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "Nedlastingsplassering endret",
     "downloadLocationReset": "Nedlastingsplassering tilbakestilt til standard",
     "downloadLocationInvalid": "Valgt mappe er ikke skrivbar",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Vis hva du ser på Discord",
     "services": "Tjenester",
     "servicesDescription": "Koble til Trakt, MyAnimeList, Seerr og mer",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "Omorganiser og skjul biblioteker",
     "companionRemoteServer": "Fjernkontrollserver",
     "companionRemoteServerDescription": "La mobilenheter på nettverket styre denne appen",
@@ -1380,7 +1385,8 @@
     "openSourceLicenses": "Lisenser for åpen kildekode",
     "versionLabel": "Versjon ${version}",
     "appDescription": "En vakker Plex-, Jellyfin- og Emby-klient for Flutter",
-    "viewLicensesDescription": "Vis lisenser for tredjepartsbiblioteker"
+    "viewLicensesDescription": "Vis lisenser for tredjepartsbiblioteker",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "Ingen servere funnet for ${username} (${email})",
@@ -1984,6 +1990,9 @@
     "serverErrorBitrate": "Serverfeil: filen kan overskride grensen for ekstern bitrate",
     "storageFull": "Nedlastingene ble stoppet for å beskytte ledig lagringsplass. Frigjør plass eller velg en annen nedlastingsplassering, og prøv igjen.",
     "storageUnavailable": "Nedlastingene ble stoppet fordi tilgjengelig lagringsplass ikke kunne sjekkes. Sjekk nedlastingsstedet, og prøv igjen.",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "${count} episoder i nedlastingskø",
     "downloadDeleted": "Nedlasting slettet",
     "deleteConfirm": "Slette \"${title}\" fra denne enheten?",
@@ -2292,6 +2301,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "Ekstern spiller",

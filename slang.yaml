@@ -4,3 +4,7 @@ output_directory: lib/i18n
 timestamp: false
 # Use English for missing keys and empty translation placeholders.
 fallback_strategy: base_locale_empty_string
+
+# Lets the Samsung Tizen build (Couchly) swap the app name at runtime
+# (lib/services/tizen/couchly_strings.dart). Overrides stay empty elsewhere.
+translation_overrides: true

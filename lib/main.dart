@@ -12,7 +12,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'connection/connection.dart';
 import 'connection/connection_bootstrap.dart';
@@ -47,9 +46,12 @@ import 'widgets/agent_control_scope.dart';
 import 'widgets/settings_builder.dart';
 import 'utils/iphone_duo.dart';
 import 'utils/platform_detector.dart';
+import 'services/tizen/couchly_brand.dart';
+import 'services/tizen/couchly_strings.dart';
 import 'services/tizen/samsung_platform_service.dart';
 import 'services/tizen/tizen_download_support.dart';
 import 'services/tizen/tizen_log_collector.dart';
+import 'services/tizen/upstream_service_guard.dart';
 import 'utils/pointer_scroll_axis.dart';
 import 'services/apple_tv_remote_touch_service.dart';
 import 'services/discord_rpc_service.dart';
@@ -99,6 +101,7 @@ import 'i18n/app_locale_utils.dart';
 import 'i18n/strings.g.dart';
 import 'widgets/app_icon.dart';
 import 'widgets/app_system_ui_style.dart';
+import 'widgets/brand_logo.dart';
 import 'focus/input_mode_tracker.dart';
 import 'focus/key_event_utils.dart';
 import 'focus/tizen_remote_keys.dart';
@@ -158,6 +161,9 @@ void main() {
   if (PlatformDetector.isTizen()) {
     TizenLogCollector.install(); // only with --dart-define=TIZEN_LOG_COLLECTOR (TVs have no readable log)
     TizenRemoteKeys.install();
+    // Couchly: no requests to Plezy project services; "Couchly" in the base locale from the first frame.
+    UpstreamServiceGuard.install();
+    CouchlyStrings.applyLoaded(AppLocale.en);
   }
   if (agentControlEnabled) AgentControlService.instance.register();
   AndroidExitDiagnostics.markStartupPhase(AndroidStartupPhase.dartMain);
@@ -959,6 +965,7 @@ Future<_StartupDependencies> _initializeStartup(SettingsService settings) async 
     // this runs; a failure here degrades to English rather than no app.
     await _optionalGatePhase(StartupPhase.locale, () async {
       final savedLocale = settings.read(SettingsService.appLocale);
+      await CouchlyStrings.apply(savedLocale); // Tizen only
       await LocaleSettings.setLocale(savedLocale);
     });
     markStartupPhase('locale');
@@ -1105,7 +1112,7 @@ Future<void> _logEnvironmentDiagnostics() async {
     await Future.sync(() => Sentry.configureScope((scope) => scope.setTag('renderer', rendererName ?? 'unknown')));
   }
   appLogger.i(
-    'Plezy v${appVersion.label}$commitSuffix$renderer'
+    '$appBrandName v${appVersion.label}$commitSuffix$renderer'
     ' [effects: ${DevicePerformance.describeSync()}]',
   );
   appLogger.i('Display: ${DevicePerformance.describeDisplay()}');
@@ -2551,7 +2558,7 @@ class _SetupScreenState extends State<SetupScreen> with MountedSetStateMixin {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SvgPicture.asset('assets/plezy_adaptive_foreground.svg', width: 160, height: 160),
+                  const BrandLogo.mark(size: 160),
                   _buildStatusText(context),
                   const SizedBox(height: 16),
                   Center(
@@ -2574,7 +2581,7 @@ class _SetupScreenState extends State<SetupScreen> with MountedSetStateMixin {
       color: Theme.of(context).scaffoldBackgroundColor,
       child: Stack(
         children: [
-          Center(child: SvgPicture.asset('assets/plezy_adaptive_foreground.svg', width: 288, height: 288)),
+          const Center(child: BrandLogo.mark(size: 288)),
           Positioned(left: 0, right: 0, bottom: height * 0.5 - 170, child: _buildStatusText(context)),
           Positioned(
             left: 0,

@@ -2,25 +2,26 @@ import 'dart:convert';
 
 import 'deep_link.dart';
 
-/// Turns a Samsung Tizen app control request into a `plezy://` link, or null
-/// when the request carries none (a plain launch from the home screen). The
-/// caller hands the link to `DeepLinkService.receive`.
+/// Turns a Samsung Tizen app control request into a `couchly://` link
+/// ([DeepLink.scheme] on Tizen), or null when the request carries none (a
+/// plain launch from the home screen). The caller hands the link to
+/// `DeepLinkService.receive`.
 ///
 /// Accepted, first match wins:
-/// - the request URI: `plezy://play?server=…&id=…` (operation
+/// - the request URI: `couchly://play?server=…&id=…` (operation
 ///   `http://tizen.org/appcontrol/operation/view`);
 /// - an extra data value under `url`, `uri`, `link` or `deeplink` that is a
-///   `plezy://` link;
+///   `couchly://` link;
 /// - Samsung's Smart Hub `PAYLOAD` extra: JSON `{"values": …}` where `values`
-///   is a `plezy://` link or a JSON object of link parameters;
+///   is a `couchly://` link or a JSON object of link parameters;
 /// - link parameters as plain extra data (`server` + `id`, `content_id`,
 ///   `type` + `tmdb`/`tvdb`/`imdb`/`plex`, or `channel` for Live TV).
 String? deepLinkFromTizenAppControl({String? uri, Map<String, Object?> extraData = const {}}) {
-  if (_isPlezyLink(uri)) return uri!.trim();
+  if (_isAppLink(uri)) return uri!.trim();
 
   for (final key in _linkKeys) {
     final value = _string(extraData[key]);
-    if (_isPlezyLink(value)) return value!.trim();
+    if (_isAppLink(value)) return value!.trim();
   }
 
   final payload = _string(extraData['PAYLOAD']);
@@ -37,7 +38,7 @@ const _linkKeys = ['url', 'uri', 'link', 'deeplink', 'deepLink'];
 const _playParams = ['server', 'id', 'content_id', 'type', 'tmdb', 'tvdb', 'imdb', 'plex', 'mode', 'profile'];
 const _liveParams = ['channel', 'server', 'start', 'profile'];
 
-bool _isPlezyLink(String? value) => value != null && value.trim().toLowerCase().startsWith('${DeepLink.scheme}://');
+bool _isAppLink(String? value) => value != null && value.trim().toLowerCase().startsWith('${DeepLink.scheme}://');
 
 /// Bundle values are strings or string arrays; an array names its first value.
 String? _string(Object? value) {
@@ -57,7 +58,7 @@ String? _fromPayload(String payload) {
   if (decoded is! Map) return null;
   final values = decoded['values'];
   if (values is String) {
-    if (_isPlezyLink(values)) return values.trim();
+    if (_isAppLink(values)) return values.trim();
     try {
       final inner = jsonDecode(values);
       if (inner is Map) return _fromParams(_stringKeys(inner));

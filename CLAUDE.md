@@ -1,7 +1,7 @@
 # Plezy (plezy-tizen fork): agent map
 
 Flutter client for Plex, Jellyfin and Emby. Upstream targets macOS, Windows, Linux, iOS, Android
-(incl. Android TV / Fire TV) and tvOS. This fork (`origin` = git@github.com:Anostraca/plezy-tizen.git,
+(incl. Android TV / Fire TV) and tvOS. This fork (`origin` = git@github.com:Anostraca/couchly.git,
 `upstream` = https://github.com/edde746/plezy.git) adds a **Samsung Tizen TV port**. The target TV
 is a Samsung S95F (2025 OLED, Tizen 10.0, armv7), with HDR and Atmos (E-AC3 JOC) passthrough to a soundbar.
 Version 2.26.0+160, Dart >=3.12, Flutter >=3.47 (CI pins 3.47.1).
@@ -109,7 +109,13 @@ pending. Upstream merge guide: `docs/tizen-port/UPSTREAM.md`; Samsung capability
   (compile-time `--dart-define=TIZEN_BUILD=true`, passed by `scripts/tizen/build.sh`; tests use
   `TvDetectionService.debugSetTizenOverride`). Tizen counts as TV and is excluded from `isDesktopOS()`;
   check it before any Linux branch. `supportsDownloads()` / `supportsAudioPassthrough()` are false on Tizen.
-- Runner: `tizen/` (.NET, app id `com.edde746.plezy`, api-version 10.0, profile tv). `Runner.csproj` drops
+- **Public name Couchly** (upstream `TRADEMARKS.md`): only the Tizen build is rebranded, at runtime via
+  `lib/services/tizen/couchly_brand.dart` (`CouchlyBrand.active`, `appBrandName`), `couchly_strings.dart` (slang
+  overrides; `slang.yaml` has `translation_overrides: true`), `upstream_service_guard.dart` (no `*.plezy.app`) and
+  `lib/widgets/brand_logo.dart`. Scheme `couchly://`, trackers and log upload removed on Tizen. Merge notes:
+  `docs/tizen-port/UPSTREAM.md`; releases: `docs/tizen-port/RELEASE.md`.
+- Runner: `tizen/` (.NET, app id `io.github.anostraca.couchly`, label Couchly, manifest version 1.0.0 independent of
+  pubspec, api-version 10.0, profile tv). `Runner.csproj` drops
   the hard-float sqlite3 from the TPK and maps drift to the TV's `libsqlite3.so.0`. `App.cs` sets the pixel
   ratio to width ÷ 960.
 - Player: `lib/mpv/player/platform/player_tizen.dart` (+ `tizen/avplay_*.dart`) speaks the mpv event
@@ -145,6 +151,10 @@ pending. Upstream merge guide: `docs/tizen-port/UPSTREAM.md`; Samsung capability
 - TV: QE65S95FATXXH at 192.168.1.196, Tizen 10.0, profile `tv`, **armv7 32-bit**. Build with
   `flutter-tizen build tpk --device-profile tv --target-arch arm --release`. Signing profile
   `plezy-tv` (Samsung public certificate from Apps2Samsung, valid to 2027-06, DUID-bound).
+  TPK: `build/tizen/tpk/io.github.anostraca.couchly-<version>.tpk`. Install:
+  `sdb -s $PLEZY_TV_HOST:26101 install <tpk>` (or `scripts/tizen/build.sh --install`); launch:
+  `tizen run -p io.github.anostraca.couchly -t <target name from sdb devices>`. The old dev build
+  `com.edde746.plezy` is a separate app (`sdb -s $PLEZY_TV_HOST:26101 uninstall com.edde746.plezy`).
 - `sdb connect 192.168.1.196:26101` may fail on the first try; `sdb kill-server` then retry.
   The TV has dlog disabled and `sdb shell` prints nothing: apps report via HTTP to a log
   collector on the Mac (`spikes/tizen/log_server.py`).

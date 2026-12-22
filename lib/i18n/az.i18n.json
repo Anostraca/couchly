@@ -383,6 +383,10 @@
     "selectFolder": "Qovluq seç",
     "resetToDefault": "Defolt vəziyyətə sıfırla",
     "currentPath": "Cari: ${path}",
+    "tizenUsbDriveTitle": "",
+    "tizenNoUsbDrive": "",
+    "tizenUsbDriveOption": "",
+    "tizenUsbDriveFatOption": "",
     "downloadLocationChanged": "Yükləmə məkanı dəyişdirildi",
     "downloadLocationReset": "Yükləmə məkanı defolt vəziyyətə sıfırlandı",
     "downloadLocationInvalid": "Seçilmiş qovluğa yazmaq olmur",
@@ -399,6 +403,7 @@
     "discordRichPresenceDescription": "Discord-da nəyə baxdığınızı göstərin",
     "services": "Xidmətlər",
     "servicesDescription": "Trakt, MyAnimeList, Seerr və daha çoxunu qoşun",
+    "servicesDescriptionSeerrOnly": "",
     "manageLibrariesDescription": "Kitabxanaları yenidən sıralayın və gizlədin",
     "companionRemoteServer": "Köməkçi pult serveri",
     "companionRemoteServerDescription": "Şəbəkənizdəki mobil cihazların bu tətbiqi idarə etməsinə icazə verin",
@@ -1380,7 +1385,8 @@
     "openSourceLicenses": "Açıq mənbə lisenziyaları",
     "versionLabel": "Versiya ${version}",
     "appDescription": "Flutter üçün gözəl bir Plex, Jellyfin və Emby klienti",
-    "viewLicensesDescription": "Üçüncü tərəf kitabxanalarının lisenziyalarına baxın"
+    "viewLicensesDescription": "Üçüncü tərəf kitabxanalarının lisenziyalarına baxın",
+    "forkCredit": ""
   },
   "serverSelection": {
     "noServersFoundForAccount": "${username} (${email}) üçün server tapılmadı",
@@ -1984,6 +1990,9 @@
     "serverErrorBitrate": "Server xətası: fayl sürət limitini aşa bilər",
     "storageFull": "Boş yaddaşı qorumaq üçün yükləmələr dayandırıldı. Yer boşaldın və ya başqa yükləmə yeri seçin, sonra yenidən cəhd edin.",
     "storageUnavailable": "Boş yaddaşı yoxlamaq mümkün olmadığı üçün yükləmələr dayandırıldı. Yükləmə yerini yoxlayın, sonra təzədən cəhd edin.",
+    "tizenDriveMissing": "",
+    "tizenFileTooLargeForFat": "",
+    "tizenNotEnoughSpace": "",
     "episodesQueued": "Yükləmə üçün ${count} seriya növbəyə alındı",
     "downloadDeleted": "Yükləmə silindi",
     "deleteConfirm": "\"${title}\" bu cihazdan silinsin?",
@@ -2292,6 +2301,20 @@
     "audioTranscode": "",
     "subtitleBurnIn": "",
     "burnInWarning": ""
+  },
+  "photos": {
+    "errorContext": "",
+    "emptyLibrary": "",
+    "emptyAlbum": "",
+    "loadFailed": "",
+    "position": "",
+    "slideshowInterval": "",
+    "startSlideshow": "",
+    "stopSlideshow": "",
+    "changeInterval": "",
+    "previous": "",
+    "next": "",
+    "keyHints": ""
   },
   "externalPlayer": {
     "title": "Xarici oynadıcı",
