@@ -276,15 +276,20 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
       // subtitle a `/library/streams/{id}` key - the same test `_selectedInternalSubtitleForHls`
       // uses to decide what it must not burn. Reading only `isExternalFile` classified every Plex
       // external file as an embedded target and sent an already-loaded track switch to the server.
+      // On the Samsung TV every subtitle with a sidecar is one: embedded text streams are fetched
+      // as files the server extracts, never burned or shown by the player.
       targetIsExternalFile:
           targetSourceStreamId != null &&
-          (_currentMediaInfo?.subtitleTracks.any(
-                (track) =>
-                    track.id == targetSourceStreamId &&
-                    (track.isExternalFile ||
-                        (_currentMetadata.backend == MediaBackend.plex && (track.key?.isNotEmpty ?? false))),
-              ) ??
-              false),
+          ((PlatformDetector.isTizen() &&
+                  burnSession != null &&
+                  _sidecarForSourceStreamId(burnSession, targetSourceStreamId) != null) ||
+              (_currentMediaInfo?.subtitleTracks.any(
+                    (track) =>
+                        track.id == targetSourceStreamId &&
+                        (track.isExternalFile ||
+                            (_currentMetadata.backend == MediaBackend.plex && (track.key?.isNotEmpty ?? false))),
+                  ) ??
+                  false)),
     )) {
       return false;
     }
@@ -320,6 +325,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
       allSourceTracks: info.subtitleTracks,
       isResolvedSidecar: sourceSidecar != null,
       isContainerSidecar: sourceSidecar?.track.isContainer == true,
+      sidecarUri: sourceSidecar?.track.uri,
       currentSourceStreamId: session?.subtitleSelection.primarySourceStreamId,
       selectedNativeTrack: currentPlayer.state.track.subtitle,
     );

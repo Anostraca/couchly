@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:plezy/exceptions/media_server_exceptions.dart';
 import 'package:plezy/connection/connection.dart';
 import 'package:plezy/media/artist_discography.dart';
+import 'package:plezy/media/download_resolution.dart';
 import 'package:plezy/media/library_query.dart';
 import 'package:plezy/media/media_backend.dart';
 import 'package:plezy/media/media_item.dart';
@@ -21,6 +22,7 @@ import 'package:plezy/services/playback_initialization_types.dart';
 import 'package:plezy/services/subtitle_preference.dart';
 import 'package:plezy/utils/device_identity.dart';
 import 'package:plezy/utils/media_server_http_client.dart';
+import 'package:plezy/utils/platform_detector.dart';
 import 'package:plezy/services/video_decode_capabilities.dart';
 import 'package:plezy/services/settings_service.dart';
 
@@ -848,6 +850,42 @@ void main() {
         '/Videos/item-1/src-1/Subtitles/4/Stream.subrip',
         reason: 'a server-computed DeliveryUrl is what the server itself answered and must be requested verbatim',
       );
+    });
+
+    test('resolveDownload on the Samsung TV also extracts embedded text streams, not bitmap ones', () async {
+      final streams = {
+        'MediaSources': [
+          {
+            'Id': 'src-1',
+            'MediaStreams': [
+              {'Index': 2, 'Type': 'Subtitle', 'Codec': 'ass', 'Language': 'cze', 'DisplayTitle': 'Czech - ASS'},
+              {'Index': 3, 'Type': 'Subtitle', 'Codec': 'PGSSUB', 'Language': 'eng', 'DisplayTitle': 'English - PGS'},
+              {'Index': 4, 'Type': 'Subtitle', 'Codec': 'srt', 'IsExternal': true, 'DisplayTitle': 'External'},
+            ],
+          },
+        ],
+      };
+      Future<DownloadResolution> resolve() async {
+        final scoped = _clientWithPlaybackInfo((_) async => jsonResponse(streams));
+        addTearDown(scoped.close);
+        return scoped.resolveDownload(
+          testMediaItem(id: 'item-1', backend: MediaBackend.jellyfin, kind: MediaKind.movie, serverId: 'srv-1'),
+        );
+      }
+
+      addTearDown(() => TvDetectionService.debugSetTizenOverride(null));
+      TvDetectionService.debugSetTizenOverride(true);
+      final tv = await resolve();
+      final byIndex = {for (final s in tv.externalSubtitles) s.id: s};
+      expect(byIndex.keys, unorderedEquals([2, 4]), reason: 'the PGS stream has no text form');
+      expect(Uri.parse(byIndex[2]!.url).path, '/Videos/item-1/src-1/Subtitles/2/Stream.ass');
+      expect(byIndex[2]!.embedded, isTrue);
+      expect(byIndex[2]!.displayTitle, 'Czech - ASS');
+      expect(byIndex[4]!.embedded, isFalse);
+
+      TvDetectionService.debugSetTizenOverride(false);
+      final other = await resolve();
+      expect(other.externalSubtitles.map((s) => s.id), [4], reason: 'other platforms play embedded streams natively');
     });
 
     test('resolveDownload keeps the static stream after non-authentication enrichment failures', () async {
@@ -4669,6 +4707,63 @@ void main() {
       expect(resume.queryParameters.containsKey('Limit'), isFalse);
       final nextUp = requests.singleWhere((uri) => uri.path == '/Shows/NextUp');
       expect(nextUp.queryParameters.containsKey('Limit'), isFalse);
+    });
+  });
+
+  group('JellyfinClient on the Samsung TV: embedded text subtitles', () {
+    tearDown(() => TvDetectionService.debugSetTizenOverride(null));
+
+    const source = {
+      'Id': 'src-1',
+      'Container': 'mkv',
+      'SupportsDirectPlay': true,
+      'MediaStreams': [
+        {'Index': 0, 'Type': 'Video', 'Codec': 'hevc'},
+        {'Index': 1, 'Type': 'Audio', 'Codec': 'eac3', 'Language': 'eng', 'IsDefault': true},
+        {'Index': 2, 'Type': 'Subtitle', 'Codec': 'subrip', 'Language': 'eng', 'DisplayTitle': 'English - SRT'},
+        {'Index': 3, 'Type': 'Subtitle', 'Codec': 'ass', 'Language': 'jpn', 'DisplayTitle': 'Japanese - ASS'},
+        {'Index': 4, 'Type': 'Subtitle', 'Codec': 'PGSSUB', 'Language': 'eng', 'DisplayTitle': 'English - PGS'},
+      ],
+    };
+
+    Future<PlaybackInitializationResult> directPlay() async {
+      final client = _clientWithPlaybackInfo(
+        (request) async => jsonResponse({
+          'MediaSources': [source],
+        }),
+        itemSources: [source],
+      );
+      addTearDown(client.close);
+      return client.getPlaybackInitialization(
+        PlaybackInitializationOptions(
+          metadata: testMediaItem(
+            id: 'item-1',
+            backend: MediaBackend.jellyfin,
+            kind: MediaKind.movie,
+            serverId: 'srv-1',
+          ),
+          selectedMediaIndex: 0,
+        ),
+      );
+    }
+
+    test('direct play: every embedded text row is a preloaded sidecar for the overlay', () async {
+      TvDetectionService.debugSetTizenOverride(true);
+      final result = await directPlay();
+      expect(result.isTranscoding, isFalse);
+      expect(result.subtitleSidecars.map((s) => s.sourceStreamId), [2, 3], reason: 'bitmaps are not fetched');
+      expect(result.subtitleSidecars.every((s) => s.preload), isTrue);
+      final srt = Uri.parse(result.subtitleSidecars.first.track.uri!);
+      expect(srt.path, '/Videos/item-1/src-1/Subtitles/2/Stream.srt');
+      expect(srt.queryParameters['ApiKey'], 'tok-abc');
+      expect(Uri.parse(result.subtitleSidecars.last.track.uri!).path, '/Videos/item-1/src-1/Subtitles/3/Stream.ass');
+    });
+
+    test('other platforms keep embedded rows in the container on a direct play', () async {
+      TvDetectionService.debugSetTizenOverride(false);
+      final result = await directPlay();
+      expect(result.isTranscoding, isFalse);
+      expect(result.subtitleSidecars, isEmpty);
     });
   });
 

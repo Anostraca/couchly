@@ -28,5 +28,7 @@
         <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
         <!-- Keep the screen on during playback (wakelock). -->
         <privilege>http://tizen.org/privilege/display</privilege>
+        <!-- Downloads to a USB drive and playing them back (public level). -->
+        <privilege>http://tizen.org/privilege/externalstorage</privilege>
     </privileges>
 </manifest>

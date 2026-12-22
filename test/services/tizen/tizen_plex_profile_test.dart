@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:plezy/database/app_database.dart';
 import 'package:plezy/media/ids.dart';
 import 'package:plezy/media/media_backend.dart';
@@ -11,6 +12,7 @@ import 'package:plezy/media/media_source_info.dart';
 import 'package:plezy/models/transcode_quality_preset.dart';
 import 'package:plezy/services/playback_initialization_types.dart';
 import 'package:plezy/services/plex_api_cache.dart';
+import 'package:plezy/services/tizen/plex_embedded_subtitles.dart';
 import 'package:plezy/services/tizen/tizen_media_capabilities.dart';
 import 'package:plezy/services/tizen/tizen_playback_policy.dart';
 import 'package:plezy/services/tizen/tizen_playback_report.dart';
@@ -96,6 +98,7 @@ void main() {
       PlexApiCache.initialize(db);
       TvDetectionService.debugSetTizenOverride(true);
       TizenPlaybackReport.instance.debugReset();
+      PlexEmbeddedSubtitles.debugReset();
     });
 
     tearDown(() async {
@@ -203,7 +206,7 @@ void main() {
       expect(TizenPlaybackReport.instance.current.value!.mode, TizenPlayMode.transcode);
     });
 
-    test('embedded text subtitle stays text (no burn); embedded PGS burns', () {
+    test('embedded text subtitle is not carried (overlay sidecar instead); embedded PGS burns', () {
       final client = testPlexClient(handler: (_) async => http.Response('not used', 500));
       addTearDown(client.close);
       Map<String, String> params(String codec) => client.buildTranscodeParamsForTesting(
@@ -215,8 +218,140 @@ void main() {
         selectedSubtitleTrack: MediaSubtitleTrack(id: 5, codec: codec, selected: true, forced: false),
         withholdDirectPlay: true,
       );
-      expect(params('srt')['subtitles'], 'auto');
+      expect(params('srt')['subtitles'], 'none');
+      expect(params('ass')['subtitles'], 'none');
       expect(params('pgs')['subtitles'], 'burn');
+    });
+
+    group('embedded text subtitles', () {
+      final streams = [
+        _stream(1, 300, 'hevc'),
+        _stream(2, 301, 'eac3', extra: {'languageCode': 'eng', 'selected': true, 'channels': 6}),
+        _stream(3, 401, 'srt', extra: {'languageCode': 'ces', 'title': 'CZ full'}),
+        _stream(3, 402, 'ass', extra: {'languageCode': 'jpn'}),
+        _stream(3, 403, 'pgs', extra: {'languageCode': 'eng'}),
+        _stream(3, 404, 'srt', extra: {'languageCode': 'eng', 'key': '/library/streams/404'}),
+      ];
+
+      void expectExtractionSidecar(PlaybackSubtitleSidecar sidecar, int streamId) {
+        expect(sidecar.preload, isTrue, reason: 'the TV player only lists sidecars; the overlay fetches one');
+        final uri = Uri.parse(sidecar.track.uri!);
+        expect(uri.path, PlexEmbeddedSubtitles.subtitlesPath);
+        expect(PlexEmbeddedSubtitles.matches(uri), isTrue);
+        final q = uri.queryParameters;
+        expect(q['path'], '/library/metadata/42');
+        expect(q['mediaIndex'], '0');
+        expect(q['partIndex'], '0');
+        expect(q[PlexEmbeddedSubtitles.partIdParam], '99');
+        expect(q[PlexEmbeddedSubtitles.streamIdParam], '$streamId');
+        expect(q['subtitles'], 'sidecar');
+        expect(q['directPlay'], '0');
+        expect(q['X-Plex-Token'], isNotEmpty);
+        expect(q['X-Plex-Client-Identifier'], isNotEmpty);
+        expect(q.containsKey('session'), isFalse, reason: 'every fetch opens its own server session');
+        expect(sidecar.track.isExternal, isTrue);
+      }
+
+      test('direct play: every embedded text stream is an extraction sidecar, bitmaps are not', () async {
+        final run = await play(streams);
+        expect(run.result.isTranscoding, isFalse);
+        final bySource = {for (final s in run.result.subtitleSidecars) s.sourceStreamId: s};
+        expect(bySource.keys, unorderedEquals([401, 402, 404]));
+        expectExtractionSidecar(bySource[401]!, 401);
+        expectExtractionSidecar(bySource[402]!, 402);
+        expect(bySource[402]!.track.codec, 'ass', reason: 'the row keeps its own codec for labels');
+        expect(
+          Uri.parse(bySource[401]!.track.uri!).queryParameters[PlexEmbeddedSubtitles.restoreStreamIdParam],
+          '0',
+          reason: 'no subtitle selected on the part: extraction puts back none',
+        );
+        expect(Uri.parse(bySource[404]!.track.uri!).path, '/library/streams/404.srt', reason: 'a real file');
+      });
+
+      test('a download extracts every embedded text stream as WebVTT, never a bitmap one', () async {
+        final client = testPlexClient(
+          serverId: ServerId('server-id'),
+          handler: (request) async {
+            if (request.url.path == '/library/metadata/42') {
+              return http.Response(jsonEncode(_metadata(streams)), 200, headers: {'content-type': 'application/json'});
+            }
+            return http.Response('unexpected request', 500);
+          },
+        );
+        addTearDown(client.close);
+
+        final resolution = await client.resolveDownload(
+          testMediaItem(id: '42', backend: MediaBackend.plex, kind: MediaKind.movie, serverId: 'server-id'),
+        );
+
+        final byId = {for (final s in resolution.externalSubtitles) s.id: s};
+        expect(byId.keys, unorderedEquals([401, 402, 404]), reason: 'PGS 403 has no text form');
+        for (final id in [401, 402]) {
+          expect(byId[id]!.embedded, isTrue);
+          expect(byId[id]!.codec, 'webvtt', reason: 'PMS extracts SRT and ASS alike as WebVTT');
+          final q = Uri.parse(byId[id]!.url).queryParameters;
+          expect(q[PlexEmbeddedSubtitles.partIdParam], '99');
+          expect(q[PlexEmbeddedSubtitles.streamIdParam], '$id');
+        }
+        expect(byId[401]!.languageCode, 'ces');
+        expect(byId[404]!.embedded, isFalse, reason: 'a real external file downloads as before');
+      });
+
+      test('transcode: the stream carries no subtitle and the embedded text stays a sidecar', () async {
+        final run = await play([
+          _stream(1, 300, 'hevc'),
+          _stream(2, 301, 'truehd', extra: {'languageCode': 'eng', 'selected': true, 'channels': 8}),
+          _stream(3, 401, 'srt', extra: {'languageCode': 'ces', 'selected': true}),
+        ]);
+        expect(run.result.isTranscoding, isTrue);
+        expect(run.decision!.queryParameters['subtitles'], 'none');
+        expectExtractionSidecar(run.result.subtitleSidecars.single, 401);
+        expect(
+          Uri.parse(
+            run.result.subtitleSidecars.single.track.uri!,
+          ).queryParameters[PlexEmbeddedSubtitles.restoreStreamIdParam],
+          '401',
+          reason: 'the part selected 401 before: it gets 401 back',
+        );
+      });
+
+      test(
+        'a selection Plezy stores on the part (remembered pick, burn target) is what extraction puts back',
+        () async {
+          final client = testPlexClient(handler: (_) async => http.Response('', 200));
+          addTearDown(client.close);
+          await client.selectStreams(99, subtitleStreamID: 401);
+
+          final puts = <String?>[];
+          final server = MockClient.streaming((request, body) async {
+            if (request.method == 'PUT') puts.add(request.url.queryParameters['subtitleStreamID']);
+            final extracted = request.url.path == PlexEmbeddedSubtitles.subtitlesPath;
+            return http.StreamedResponse(
+              extracted ? Stream.value(utf8.encode('WEBVTT\n\n')) : const Stream.empty(),
+              200,
+            );
+          });
+          final url = PlexEmbeddedSubtitles.buildUrl(
+            baseUrl: 'https://pms.example',
+            ratingKey: '42',
+            mediaIndex: 0,
+            partIndex: 0,
+            partId: 99,
+            streamId: 401,
+            restoreStreamId: 0,
+            clientParams: const {'X-Plex-Token': 'tok'},
+          );
+          await PlexEmbeddedSubtitles.open(Uri.parse(url), client: server).toList();
+          await pumpEventQueue();
+          expect(puts, ['401'], reason: 'the remembered 401 stays selected');
+        },
+      );
+
+      test('other platforms get no extraction sidecars', () async {
+        TvDetectionService.debugSetTizenOverride(false);
+        final run = await play(streams);
+        expect(run.result.subtitleSidecars.map((s) => s.sourceStreamId), [404]);
+      });
     });
 
     test('other platforms keep the upstream HLS profile and burn behaviour', () {

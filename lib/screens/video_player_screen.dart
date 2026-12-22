@@ -1061,6 +1061,12 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   Future<void> _userRateMutation = Future<void>.value();
   Completer<void>? _nativeSeekDrain;
 
+  /// Issue order of [_performSeekPlayback] calls. On Tizen a native seek takes
+  /// over a second, so seeks queued behind it are dropped once a newer one
+  /// is waiting: replaying each stale target would walk the playhead back
+  /// and forth long after the user stopped pressing.
+  int _seekRequestSerial = 0;
+
   late final CompanionRemoteBinding _companionRemote = CompanionRemoteBinding(
     player: () => player,
     isMounted: () => mounted,

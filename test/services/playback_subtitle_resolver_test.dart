@@ -118,6 +118,25 @@ void main() {
       );
     });
 
+    test('a keyless sidecar (an extracted embedded stream) matches its loaded track by URL only', () {
+      final source = MediaSubtitleTrack(id: 4, codec: 'srt', languageCode: 'eng', selected: false, forced: false);
+      const sidecarUri = 'https://server/video/:/transcode/universal/subtitles?subtitleStreamID=4';
+      const loaded = SubtitleTrack(id: 'external-1', language: 'eng', isExternal: true, uri: sidecarUri);
+      const sameLanguage = SubtitleTrack(id: 'external-0', language: 'eng', isExternal: true, uri: 'https://x/5.srt');
+
+      SubtitleTrack? resolve(String? uri) => PlaybackSubtitleResolver.nativeTrackForSource(
+        sourceTrack: source,
+        nativeTracks: const [sameLanguage, loaded],
+        allSourceTracks: [source],
+        isResolvedSidecar: true,
+        isContainerSidecar: false,
+        sidecarUri: uri,
+      );
+
+      expect(resolve(sidecarUri), loaded);
+      expect(resolve(null), isNull);
+    });
+
     test('cycles through typed off and every authoritative source id, including zero', () {
       final tracks = [_sourceSubtitle(0), _sourceSubtitle(2)];
 

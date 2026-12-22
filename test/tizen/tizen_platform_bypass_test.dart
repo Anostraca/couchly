@@ -35,10 +35,17 @@ void main() {
       expect(PlatformDetector.isDesktopOS(), isFalse);
     });
 
-    test('drops downloads and external players', () {
+    test('drops external players', () {
+      expect(PlatformDetector.supportsExternalPlayers(), isFalse);
+    });
+
+    test('offers downloads only once the storage probe found a writable location', () {
+      addTearDown(() => PlatformDetector.setTizenDownloadsAvailable(false));
       expect(PlatformDetector.supportsDownloads(), isFalse);
       expect(DownloadManagerService.platformDownloadsSupported, isFalse);
-      expect(PlatformDetector.supportsExternalPlayers(), isFalse);
+      PlatformDetector.setTizenDownloadsAvailable(true);
+      expect(PlatformDetector.supportsDownloads(), isTrue);
+      expect(DownloadManagerService.platformDownloadsSupported, isTrue);
     });
 
     test('skips the Linux-only paths', () {
@@ -63,6 +70,8 @@ void main() {
     setUp(() => tizen(false));
 
     test('keeps the host desktop behaviour', () {
+      // The Tizen probe flag means nothing off Tizen.
+      PlatformDetector.setTizenDownloadsAvailable(false);
       final hostIsDesktop = Platform.isWindows || Platform.isMacOS || Platform.isLinux;
       expect(PlatformDetector.isDesktopOS(), hostIsDesktop);
       expect(PlatformDetector.supportsDownloads(), isTrue);

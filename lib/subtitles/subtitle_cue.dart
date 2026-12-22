@@ -52,12 +52,17 @@ final class TextSubtitleCue extends SubtitleCue {
   /// Explicit anchor as a fraction of the frame (ASS `\pos`), or null.
   final ({double x, double y})? position;
 
+  /// Parsed from ASS/SSA: its styling belongs to the script, and the user's
+  /// style reaches it only as far as `sub-ass-override` allows.
+  final bool fromAss;
+
   const TextSubtitleCue({
     required super.start,
     required super.end,
     required this.spans,
     this.alignment = 2,
     this.position,
+    this.fromAss = false,
   });
 
   String get plainText => spans.map((s) => s.text).join();

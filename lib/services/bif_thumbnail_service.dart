@@ -87,6 +87,9 @@ class BifThumbnailService implements ScrubPreviewSource {
       // entries), where Isolate.run would first copy the whole file — tens of
       // MB — into the worker.
       _entries = _parseBifBytes(bytes);
+      // A server without preview thumbnails answers with an error body, which
+      // reads back as bytes; say so once rather than going silent.
+      if (_entries!.isEmpty) appLogger.i('BIF preview unavailable: ${bytes.length}-byte response is not a BIF index');
     } catch (e) {
       appLogger.w('BIF download/parse failed', error: e);
     }

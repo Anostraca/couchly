@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../media/media_item.dart';
 import '../mpv/mpv.dart';
+import '../utils/platform_detector.dart';
 import 'scoped_player_prefs.dart';
 
 /// The audio and subtitle sync offsets one video [Player] is applying, in
@@ -38,8 +39,14 @@ final class PlayerSyncOffsets extends ChangeNotifier {
   /// player into the next episode (#2449). An offset the player already
   /// applies is not rewritten.
   Future<void> applyFor(MediaItem item) async {
-    await _apply(audioProperty, ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.audioSyncOffset, item));
-    await _apply(subtitleProperty, ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.subtitleSyncOffset, item));
+    // A stored offset must not light the player's settings button where the
+    // backend cannot apply it (audio on Tizen): that record stays at zero.
+    if (PlatformDetector.supportsAudioSyncOffset()) {
+      await _apply(audioProperty, ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.audioSyncOffset, item));
+    }
+    if (PlatformDetector.supportsSubtitleSyncOffset()) {
+      await _apply(subtitleProperty, ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.subtitleSyncOffset, item));
+    }
   }
 
   Future<void> _apply(String property, int offsetMs) async {

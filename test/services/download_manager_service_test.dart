@@ -31,6 +31,7 @@ import 'package:plezy/services/jellyfin_api_cache.dart';
 import 'package:plezy/services/plex_api_cache.dart';
 import 'package:plezy/services/saf_storage_service.dart';
 import 'package:plezy/services/settings_service.dart';
+import 'package:plezy/services/tizen/plex_embedded_subtitles.dart';
 import 'package:plezy/utils/media_server_http_client.dart';
 import 'package:plezy/utils/active_client_scope.dart';
 import 'package:saf_util/saf_util_platform_interface.dart';
@@ -1395,6 +1396,55 @@ void main() {
       expect(completed?.status, DownloadStatus.completed.index);
       expect(completed?.videoFilePath, storedVideoPath);
       expect(await fixture.db.getNextQueueItem(), isNull);
+    });
+
+    test('Samsung TV: embedded text streams land in _subs and a failed one never fails the video', () async {
+      PlexEmbeddedSubtitles.debugReset();
+      addTearDown(PlexEmbeddedSubtitles.debugReset);
+      final fixture = await _createSupplementaryFixture();
+      final server = _EmbeddedExtractionClient(refusedStreams: {12});
+      String embedded(int streamId) => PlexEmbeddedSubtitles.buildUrl(
+        baseUrl: 'https://example.test',
+        ratingKey: fixture.metadata.id,
+        mediaIndex: 0,
+        partIndex: 0,
+        partId: 99,
+        streamId: streamId,
+        restoreStreamId: 0,
+        clientParams: const {'X-Plex-Token': 'token'},
+      );
+      final client = _SupplementaryClient(
+        metadata: fixture.metadata,
+        resolution: () => DownloadResolution(
+          videoUrl: 'https://example.test/video',
+          externalSubtitles: [
+            DownloadSubtitleSpec(id: 11, url: embedded(11), codec: 'webvtt', embedded: true),
+            DownloadSubtitleSpec(id: 12, url: embedded(12), codec: 'webvtt', embedded: true),
+          ],
+        ),
+      );
+      await _seedCompletingDownload(fixture, downloadSubtitles: true);
+      final manager = DownloadManagerService(
+        database: fixture.db,
+        storageService: fixture.storage,
+        clientResolver: (serverId, {clientScopeId}) => client,
+        http: MediaServerHttpClient(client: server),
+        downloadsSupportedOverride: false,
+      );
+      addTearDown(manager.dispose);
+
+      await manager.debugHandleTaskStatus(
+        TaskStatusUpdate(_downloadTask('current-task', fixture.metadata.globalKey), TaskStatus.complete),
+      );
+
+      final row = await fixture.db.getDownloadedMedia(fixture.metadata.globalKey);
+      expect(row?.status, DownloadStatus.completed.index, reason: 'a subtitle failure never fails the video');
+      final subs = fixture.storage.sidecarSubtitlesDirectoryPath(
+        await fixture.storage.ensureAbsolutePath(row!.videoFilePath!),
+      );
+      expect(File(p.join(subs, '11.vtt')).readAsStringSync(), startsWith('WEBVTT'));
+      expect(File(p.join(subs, '12.vtt')).existsSync(), isFalse);
+      expect(await fixture.db.getPendingSupplementaryQueueItems(), hasLength(1), reason: 'stream 12 is retried later');
     });
 
     test('retains unresolved subtitle enrichment and settles a later authoritative empty list', () async {
@@ -3877,6 +3927,30 @@ class _ScriptedSubtitleClient extends http.BaseClient {
     return http.StreamedResponse(
       Stream<List<int>>.value(utf8.encode(statusCode == 200 ? 'subtitle' : 'failed')),
       statusCode,
+      request: request,
+    );
+  }
+}
+
+/// A PMS that selects, decides and extracts embedded subtitle streams as
+/// WebVTT, refusing the extraction of [refusedStreams].
+class _EmbeddedExtractionClient extends http.BaseClient {
+  _EmbeddedExtractionClient({this.refusedStreams = const {}});
+
+  final Set<int> refusedStreams;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (request.url.path != PlexEmbeddedSubtitles.subtitlesPath) {
+      return http.StreamedResponse(const Stream.empty(), 200, request: request);
+    }
+    final streamId = int.parse(request.url.queryParameters[PlexEmbeddedSubtitles.streamIdParam]!);
+    if (refusedStreams.contains(streamId)) {
+      return http.StreamedResponse(const Stream.empty(), 500, request: request);
+    }
+    return http.StreamedResponse(
+      Stream.value(utf8.encode('WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nstream $streamId\n')),
+      200,
       request: request,
     );
   }

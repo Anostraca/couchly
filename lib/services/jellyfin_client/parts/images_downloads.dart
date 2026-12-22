@@ -86,14 +86,26 @@ mixin _JellyfinImageDownloadMethods on _JellyfinClientInternals {
       return DownloadResolution(videoUrl: videoUrl, mediaSourceId: selectedSourceId, externalSubtitlesResolved: false);
     }
     final subtitleMediaSourceId = rawMediaSourceId as String? ?? item.id;
+    // Samsung TV: its player shows no embedded subtitle, so the server
+    // extracts every embedded text stream into a sidecar as well. Bitmap
+    // streams (PGS, VobSub) stay in the file only: the copy has none offline.
+    final tizenEmbeddedText = PlatformDetector.isTizen();
+    var skippedBitmap = 0;
     for (final raw in streams) {
       if (raw is! Map<String, dynamic>) continue;
       if (raw['Type'] != 'Subtitle') continue;
       final fields = parseJellyfinStreamFields(raw);
-      if (!fields.isExternalFile) continue;
+      final codec = fields.codec?.toLowerCase();
+      final embedded = !fields.isExternalFile;
+      if (embedded) {
+        if (!tizenEmbeddedText) continue;
+        if (!CodecUtils.isTextSubtitleCodec(codec)) {
+          skippedBitmap++;
+          continue;
+        }
+      }
       final index = raw['Index'];
       if (index is! int) continue;
-      final codec = fields.codec?.toLowerCase();
       final delivery = fields.deliveryUrl;
       final streamFile = _segment('Stream.${CodecUtils.getSubtitleExtension(codec)}');
       final url = _withApiKey(
@@ -110,8 +122,12 @@ mixin _JellyfinImageDownloadMethods on _JellyfinClientInternals {
           languageCode: fields.languageCode,
           forced: fields.isForced,
           displayTitle: fields.displayTitle,
+          embedded: embedded,
         ),
       );
+    }
+    if (skippedBitmap > 0) {
+      appLogger.i('Download: $skippedBitmap embedded bitmap subtitle(s) stay unavailable offline on this TV');
     }
 
     return DownloadResolution(videoUrl: videoUrl, mediaSourceId: selectedSourceId, externalSubtitles: subtitles);

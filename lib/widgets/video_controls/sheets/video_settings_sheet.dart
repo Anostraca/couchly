@@ -866,21 +866,25 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
           },
         ),
 
-        _SettingsMenuItem(
-          icon: Symbols.sync_rounded,
-          title: t.videoSettings.audioSync,
-          valueText: formatSyncOffset(_audioSyncOffset.toDouble()),
-          isHighlighted: _audioSyncOffset != 0,
-          onTap: () => _openSyncBar(isSubtitle: false),
-        ),
+        // AVPlay (Tizen) has no audio delay: the bar would move a number and
+        // nothing else. Subtitle delay is applied by its Flutter overlay.
+        if (PlatformDetector.supportsAudioSyncOffset())
+          _SettingsMenuItem(
+            icon: Symbols.sync_rounded,
+            title: t.videoSettings.audioSync,
+            valueText: formatSyncOffset(_audioSyncOffset.toDouble()),
+            isHighlighted: _audioSyncOffset != 0,
+            onTap: () => _openSyncBar(isSubtitle: false),
+          ),
 
-        _SettingsMenuItem(
-          icon: Symbols.subtitles_rounded,
-          title: t.videoSettings.subtitleSync,
-          valueText: formatSyncOffset(_subtitleSyncOffset.toDouble()),
-          isHighlighted: _subtitleSyncOffset != 0,
-          onTap: () => _openSyncBar(isSubtitle: true),
-        ),
+        if (PlatformDetector.supportsSubtitleSyncOffset())
+          _SettingsMenuItem(
+            icon: Symbols.subtitles_rounded,
+            title: t.videoSettings.subtitleSync,
+            valueText: formatSyncOffset(_subtitleSyncOffset.toDouble()),
+            isHighlighted: _subtitleSyncOffset != 0,
+            onTap: () => _openSyncBar(isSubtitle: true),
+          ),
 
         if (_supportsHdrControl)
           _SettingsToggleItem(
@@ -907,7 +911,9 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
           title: t.videoControls.autoPlayNext,
         ),
 
-        if (isDesktop)
+        // Tizen: the TV routes audio itself (HDMI/ARC, soundbar); AVPlay
+        // lists no output devices to choose from.
+        if (isDesktop && !PlatformDetector.isTizen())
           StreamBuilder<AudioDevice>(
             stream: widget.player.streams.audioDevice,
             initialData: widget.player.state.audioDevice,
@@ -937,25 +943,29 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
         // it reports notApplicable. iOS covers iPhone, iPad, and Apple TV.
         if (Platform.isIOS) _AudioRenderingModeItem(player: widget.player),
 
-        _SettingsToggleItem(
-          pref: SettingsService.audioNormalization,
-          icon: Symbols.graphic_eq_rounded,
-          title: t.videoSettings.audioNormalization,
-          // Normalization wins over passthrough; say so where passthrough
-          // exists.
-          subtitle: PlatformDetector.supportsAudioPassthrough()
-              ? t.videoSettings.audioNormalizationDisablesPassthrough
-              : null,
-          onAfterWrite: widget.player.setAudioNormalization,
-        ),
+        // AVPlay has no audio filter chain or channel mixer, and the TV often
+        // bitstreams to the soundbar: on Tizen both would be dead switches.
+        if (!PlatformDetector.isTizen()) ...[
+          _SettingsToggleItem(
+            pref: SettingsService.audioNormalization,
+            icon: Symbols.graphic_eq_rounded,
+            title: t.videoSettings.audioNormalization,
+            // Normalization wins over passthrough; say so where passthrough
+            // exists.
+            subtitle: PlatformDetector.supportsAudioPassthrough()
+                ? t.videoSettings.audioNormalizationDisablesPassthrough
+                : null,
+            onAfterWrite: widget.player.setAudioNormalization,
+          ),
 
-        _SettingsMenuItem(
-          icon: Symbols.speaker_group_rounded,
-          title: t.settings.audioChannelLimit,
-          valueText: audioChannelLimitLabel(_displayedAudioChannelLimit),
-          isHighlighted: _displayedAudioChannelLimit != AudioChannelLimit.original,
-          onTap: () => _navigateTo(_SettingsView.audioChannelLimit),
-        ),
+          _SettingsMenuItem(
+            icon: Symbols.speaker_group_rounded,
+            title: t.settings.audioChannelLimit,
+            valueText: audioChannelLimitLabel(_displayedAudioChannelLimit),
+            isHighlighted: _displayedAudioChannelLimit != AudioChannelLimit.original,
+            onTap: () => _navigateTo(_SettingsView.audioChannelLimit),
+          ),
+        ],
 
         // Shader Preset (MPV only)
         if (_state.shaderService != null && _state.shaderService!.isSupported)

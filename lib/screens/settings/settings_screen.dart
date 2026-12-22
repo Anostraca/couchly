@@ -58,6 +58,7 @@ import 'appearance_settings_screen.dart';
 import 'general_settings_screen.dart';
 import 'keyboard_shortcuts_screen.dart';
 import 'logs_screen.dart';
+import 'tizen_download_location_picker.dart';
 import 'playback_settings_screen.dart';
 import '../profile/profile_switch_screen.dart';
 import 'services_settings_screen.dart';
@@ -440,13 +441,15 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
               );
             },
           ),
-        SettingSwitchTile(
-          focusNode: _focusTracker.get(_kDownloadOnWifiOnly),
-          pref: settings.SettingsService.downloadOnWifiOnly,
-          icon: Symbols.wifi_rounded,
-          title: t.settings.downloadOnWifiOnly,
-          subtitle: t.settings.downloadOnWifiOnlyDescription,
-        ),
+        // A TV has no cellular link, so Wi-Fi only would change nothing there.
+        if (!PlatformDetector.isTizen())
+          SettingSwitchTile(
+            focusNode: _focusTracker.get(_kDownloadOnWifiOnly),
+            pref: settings.SettingsService.downloadOnWifiOnly,
+            icon: Symbols.wifi_rounded,
+            title: t.settings.downloadOnWifiOnly,
+            subtitle: t.settings.downloadOnWifiOnlyDescription,
+          ),
         SettingSwitchTile(
           focusNode: _focusTracker.get(_kAutoRemoveWatchedDownloads),
           pref: settings.SettingsService.autoRemoveWatchedDownloads,
@@ -557,13 +560,16 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
           subtitle: t.settings.watchTogetherRelayDescription,
           onTap: () => _showRelayUrlDialog(),
         ),
-        SettingSwitchTile(
-          focusNode: _focusTracker.get(_kCrashReporting),
-          pref: settings.SettingsService.crashReporting,
-          icon: Symbols.monitoring_rounded,
-          title: t.settings.crashReporting,
-          subtitle: t.settings.crashReportingDescription,
-        ),
+        // Sentry is not initialised on Tizen (no native integration for the
+        // TV), so the switch would change nothing there.
+        if (!PlatformDetector.isTizen())
+          SettingSwitchTile(
+            focusNode: _focusTracker.get(_kCrashReporting),
+            pref: settings.SettingsService.crashReporting,
+            icon: Symbols.monitoring_rounded,
+            title: t.settings.crashReporting,
+            subtitle: t.settings.crashReportingDescription,
+          ),
         SettingSwitchTile(
           focusNode: _focusTracker.get(_kDebugLogging),
           pref: settings.SettingsService.enableDebugLogging,
@@ -771,6 +777,9 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
           selectedPath = await safStorage.pickDirectory();
           if (!mounted) return false;
           if (selectedPath != null) pathType = 'saf';
+        } else if (PlatformDetector.isTizen()) {
+          selectedPath = await showTizenDownloadLocationPicker(context);
+          if (!mounted) return false;
         } else {
           selectedPath = await FilePickerService.instance.getDirectoryPath(dialogTitle: t.settings.selectFolder);
           if (!mounted) return false;

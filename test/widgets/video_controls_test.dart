@@ -9,6 +9,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/focus/key_event_utils.dart';
+import 'package:plezy/focus/tizen_held_key_burst.dart';
 import 'package:plezy/i18n/strings.g.dart';
 import 'package:plezy/media/media_source_info.dart';
 import 'package:plezy/media/media_version.dart';
@@ -18,6 +19,7 @@ import 'package:plezy/services/playback_subtitle_resolver.dart';
 import 'package:plezy/providers/playback_state_provider.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/services/video_volume_controller.dart';
+import 'package:plezy/utils/platform_detector.dart';
 import 'package:plezy/widgets/video_controls/widgets/player_toast_indicator.dart';
 import 'package:plezy/widgets/video_controls/desktop_video_controls.dart';
 import 'package:plezy/widgets/video_controls/mobile_video_controls.dart';
@@ -1354,6 +1356,150 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump();
       expect(seekEnds, [const Duration(seconds: 10)]);
+    });
+
+    // The Samsung remote delivers a held arrow as separate down/up presses
+    // about every 180 ms, never KeyRepeatEvent.
+    Future<List<Duration>> pumpTimeline(WidgetTester tester, {required bool tizen}) async {
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      await initializeDateFormatting('en');
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      TvDetectionService.debugSetTizenOverride(tizen);
+      addTearDown(() => TvDetectionService.debugSetTizenOverride(null));
+      resetSharedPreferencesForTest();
+      SettingsService.resetForTesting();
+      final settings = await SettingsService.getInstance();
+      final player = FakeSyncPlayer(position: const Duration(minutes: 10));
+      addTearDown(player.dispose);
+      final volume = VideoVolumeController(player: player, settings: settings, initialVolume: 100);
+      addTearDown(volume.dispose);
+      final seekEnds = <Duration>[];
+
+      final watchTogether = WatchTogetherProvider();
+      addTearDown(watchTogether.dispose);
+      await tester.pumpWidget(
+        ChangeNotifierProvider<WatchTogetherProvider>.value(
+          value: watchTogether,
+          child: MaterialApp(
+            theme: ThemeData(extensions: const [testMonoTokens]),
+            home: Scaffold(
+              body: SizedBox(
+                width: 1000,
+                height: 700,
+                child: DesktopVideoControls(
+                  useDpadNavigation: true,
+                  player: player,
+                  volumeController: volume,
+                  metadata: testMediaItem(id: 'desktop-timeline-tizen'),
+                  onPlayPause: () {},
+                  chapters: const [],
+                  chaptersLoaded: true,
+                  seekTimeSmall: 10,
+                  onSeekToPreviousChapter: () {},
+                  onSeekToNextChapter: () {},
+                  onSeek: (_) {},
+                  onSeekEnd: seekEnds.add,
+                  getReplayIcon: (_) => Icons.replay,
+                  getForwardIcon: (_) => Icons.forward_10,
+                  trackControlsState: const TrackControlsState(canControl: true),
+                  thumbnailDataBuilder: (_) => null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      tester.widget<VideoTimelineBar>(find.byType(VideoTimelineBar)).focusNode!.requestFocus();
+      await tester.pump();
+      return seekEnds;
+    }
+
+    Future<void> samsungPress(WidgetTester tester, LogicalKeyboardKey key) async {
+      await tester.sendKeyDownEvent(key);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.sendKeyUpEvent(key);
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+
+    bool previewing(WidgetTester tester) =>
+        tester.widget<VideoTimelineBar>(find.byType(VideoTimelineBar)).showKeyRepeatThumbnail;
+
+    for (final tizen in [true, false]) {
+      testWidgets('a single timeline step ${tizen ? 'previews on Tizen' : 'shows no preview off Tizen'}', (
+        tester,
+      ) async {
+        await pumpTimeline(tester, tizen: tizen);
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump();
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump();
+        expect(previewing(tester), tizen, reason: 'the release must not hide the preview between remote presses');
+
+        // The next press keeps it up; once presses stop it goes away.
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump();
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(previewing(tester), tizen);
+        await tester.pump(const Duration(milliseconds: 700));
+        expect(previewing(tester), isFalse);
+      });
+    }
+
+    testWidgets('a Samsung-style held arrow accelerates and commits one seek on Tizen', (tester) async {
+      final seekEnds = await pumpTimeline(tester, tizen: true);
+
+      for (var i = 0; i < 9; i++) {
+        await samsungPress(tester, LogicalKeyboardKey.arrowRight);
+      }
+      expect(seekEnds, isEmpty, reason: 'releases inside the hold must not commit');
+
+      await tester.pump(TizenHeldKeyBurst.defaultWindow);
+      // 1 press at 10s + 5 repeats at 1.5x + 3 repeats at 3x = 10 + 75 + 90.
+      expect(seekEnds, [const Duration(minutes: 10, seconds: 175)]);
+      await tester.pump(const Duration(seconds: 2));
+      expect(seekEnds, hasLength(1));
+    });
+
+    testWidgets('a single press on Tizen commits promptly after the hold window', (tester) async {
+      final seekEnds = await pumpTimeline(tester, tizen: true);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(seekEnds, isEmpty);
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(seekEnds, [const Duration(minutes: 10, seconds: 10)]);
+    });
+
+    testWidgets('a direction change mid-hold on Tizen commits the first burst and starts over', (tester) async {
+      final seekEnds = await pumpTimeline(tester, tizen: true);
+
+      for (var i = 0; i < 3; i++) {
+        await samsungPress(tester, LogicalKeyboardKey.arrowRight);
+      }
+      await samsungPress(tester, LogicalKeyboardKey.arrowLeft);
+      // 10 + 15 + 15 forward, committed as soon as the other direction starts.
+      expect(seekEnds, [const Duration(minutes: 10, seconds: 40)]);
+      await samsungPress(tester, LogicalKeyboardKey.arrowLeft);
+      await tester.pump(TizenHeldKeyBurst.defaultWindow);
+      // Back from the pinned 10:40: a fresh press (10 s) and one repeat (15 s).
+      expect(seekEnds, [const Duration(minutes: 10, seconds: 40), const Duration(minutes: 10, seconds: 15)]);
+    });
+
+    testWidgets('off Tizen each release still commits at once', (tester) async {
+      final seekEnds = await pumpTimeline(tester, tizen: false);
+
+      await samsungPress(tester, LogicalKeyboardKey.arrowRight);
+      expect(seekEnds, [const Duration(minutes: 10, seconds: 10)]);
+      await samsungPress(tester, LogicalKeyboardKey.arrowRight);
+      expect(seekEnds, [const Duration(minutes: 10, seconds: 10), const Duration(minutes: 10, seconds: 20)]);
     });
   });
 

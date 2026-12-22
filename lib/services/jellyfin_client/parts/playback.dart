@@ -316,12 +316,16 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     // Text only, because that is all the profile can actually deliver externally: a bitmap file
     // falls through to `Encode` and gets burned in whatever we ask for, so classifying one as
     // externally delivered would leave the client fetching a copy of pixels already in the video.
+    //
+    // On the Samsung TV an embedded text stream is fetched as a file too (see
+    // [_buildExternalSubtitles]): AVPlay's own text subtitles stall the player on seek.
+    final tizenTextSidecars = PlatformDetector.isTizen();
     final requestedSubtitleIsExternalFile =
         effectiveSubtitleStreamId != null &&
         mediaInfo.subtitleTracks.any(
           (track) =>
               track.id == effectiveSubtitleStreamId &&
-              track.isExternalFile &&
+              (track.isExternalFile || tizenTextSidecars) &&
               CodecUtils.isTextSubtitleCodec(track.codec),
         );
     final int? maxStreamingBitrate = wantsOriginal
@@ -653,7 +657,9 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
   /// not; and an embedded text row only on a transcode, where Jellyfin can extract it on demand.
   /// That is how a *secondary* track still renders over a transcode whose primary is painted into
   /// the picture. On a direct play embedded rows are absent on purpose - the native player reads
-  /// them out of the container itself.
+  /// them out of the container itself - except on the Samsung TV, whose player shows no embedded
+  /// subtitle (its text callback stalls the player on seek): there every embedded text row is a
+  /// sidecar for the Flutter overlay, listed up front since the player never fetches it.
   List<PlaybackSubtitleSidecar> _buildExternalSubtitles(
     String itemId,
     String? mediaSourceId,
@@ -662,11 +668,12 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     int? burnedSourceStreamId,
   }) {
     final externalSubtitles = <PlaybackSubtitleSidecar>[];
+    final isTizen = PlatformDetector.isTizen();
     for (final track in mediaInfo.subtitleTracks) {
       if (burnedSourceStreamId != null && track.id == burnedSourceStreamId) continue;
       final isText = CodecUtils.isTextSubtitleCodec(track.codec);
       if (isTranscoding && !isText) continue;
-      if (!track.isExternalFile && !isTranscoding) continue;
+      if (!track.isExternalFile && !isTranscoding && !(isTizen && isText)) continue;
       final path = track.key ?? _jellyfinSubtitleFallbackPath(itemId, mediaSourceId, track);
       if (path == null) continue;
       // Jellyfin's subtitle URL is a path relative to baseUrl; build the
@@ -680,8 +687,9 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
           // sheet offer it as a secondary subtitle without a reopen (#1860).
           // An embedded row extracted on a transcode stays lazy: extraction can
           // stall while the transcoder spins up, which is exactly what used to
-          // trip the sidecar open guard (#1738).
-          preload: track.isExternalFile,
+          // trip the sidecar open guard (#1738). The Samsung TV's player only lists sidecars, so
+          // preloading costs nothing there.
+          preload: track.isExternalFile || isTizen,
           track: SubtitleTrack.uri(
             url,
             title:

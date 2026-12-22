@@ -359,6 +359,7 @@ class TextSubtitleParser {
           spans: parsed.spans,
           alignment: parsed.alignment,
           position: parsed.position,
+          fromAss: true,
         ),
       );
     }

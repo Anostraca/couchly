@@ -194,6 +194,33 @@ void main() {
     expect(find.text('Normalize Volume on Downmix'), findsOneWidget);
   });
 
+  testWidgets('hides the audio tiles AVPlay cannot honour on Tizen', (tester) async {
+    // AVPlay has no channel mixer and caps volume at 100%: on the TV the
+    // channel limit, its downmix options and the volume ceiling do nothing.
+    TvDetectionService.debugSetTizenOverride(true);
+    addTearDown(() => TvDetectionService.debugSetTizenOverride(null));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1000, 1400);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    // Stored before: a stereo limit would otherwise reveal every downmix tile.
+    await SettingsService.instance.write(SettingsService.audioChannelLimit, AudioChannelLimit.stereo);
+
+    await tester.pumpWidget(MaterialApp(theme: monoTheme(MonoPalette.dark), home: const PlaybackSettingsScreen()));
+    await tester.pumpAndSettle();
+
+    // Positive control: the Tizen audio group itself is on screen.
+    final trueHd = find.text('TrueHD Passthrough');
+    await tester.scrollUntilVisible(trueHd, 500, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(trueHd);
+    await tester.pumpAndSettle();
+    expect(trueHd, findsOneWidget);
+
+    for (final label in ['Audio Channels', 'Center Channel Boost', 'Normalize Volume on Downmix', 'Maximum Volume']) {
+      expect(find.text(label), findsNothing, reason: label);
+    }
+  });
+
   testWidgets('turns the covered-source direct play off from the quality group (#2193)', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1000, 1400);

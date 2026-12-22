@@ -256,7 +256,13 @@ extension _PlexVideoControlsKeyEventMethods on _PlexVideoControlsState {
     if (event is KeyUpEvent &&
         ((!_showControls && (event.logicalKey.isLeftKey || event.logicalKey.isRightKey)) ||
             _hiddenSeek.pendingPosition != null)) {
-      _flushHiddenDirectionalSeek();
+      if (PlatformDetector.isTizen() && !_showControls && (event.logicalKey.isLeftKey || event.logicalKey.isRightKey)) {
+        // The Samsung remote releases between steps even while held: the
+        // burst commits once the hold is over.
+        _hiddenSeekBurst.release();
+      } else {
+        _flushHiddenDirectionalSeek();
+      }
     }
 
     // Hardware media seek/track keys (Android TV remotes, HID media
@@ -336,7 +342,11 @@ extension _PlexVideoControlsKeyEventMethods on _PlexVideoControlsState {
       if (!_showControls) {
         if (key.isLeftKey || key.isRightKey) {
           if (shouldStartHiddenDirectionalSeek(event)) {
-            _hiddenDirectionalSeek(forward: key == LogicalKeyboardKey.arrowRight, isRepeat: event is KeyRepeatEvent);
+            _hiddenDirectionalSeek(
+              forward: key == LogicalKeyboardKey.arrowRight,
+              // Tizen never sends KeyRepeatEvent; a press continuing the hold counts.
+              isRepeat: event is KeyRepeatEvent || (PlatformDetector.isTizen() && _hiddenSeekBurst.press(key)),
+            );
           }
         } else {
           _flushHiddenDirectionalSeek();

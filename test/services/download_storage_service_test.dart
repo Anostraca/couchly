@@ -13,6 +13,7 @@ import 'package:plezy/media/media_item.dart';
 import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/services/download_storage_service.dart';
 import 'package:plezy/services/settings_service.dart';
+import 'package:plezy/utils/platform_detector.dart';
 
 import '../test_helpers/io_fakes.dart';
 import '../test_helpers/prefs.dart';
@@ -124,6 +125,34 @@ void main() {
       expect(dir.existsSync(), isTrue);
       expect(dir.path, p.join(tmpRoot.path, 'support', 'downloads'));
     });
+
+    for (final tizen in [true, false]) {
+      test(
+        'a custom drive mounted after a fallback is used without restart: ${tizen ? 'Tizen' : 'elsewhere'}',
+        () async {
+          TvDetectionService.debugSetTizenOverride(tizen);
+          addTearDown(() => TvDetectionService.debugSetTizenOverride(null));
+          final settings = await SettingsService.getInstance();
+          // The "drive": its mount point is a regular file until it is plugged in.
+          final mountPoint = File(p.join(tmpRoot.path, 'USBDriveA1'))..writeAsStringSync('not mounted');
+          final custom = p.join(mountPoint.path, 'Plezy', 'Downloads');
+          await settings.write(SettingsService.customDownloadPathType, 'file');
+          await settings.write(SettingsService.customDownloadPath, custom);
+
+          final dss = DownloadStorageService.instance;
+          await dss.initialize(settings);
+          expect((await dss.getDownloadsDirectory()).path, p.join(tmpRoot.path, 'support', 'downloads'));
+
+          mountPoint.deleteSync();
+          Directory(mountPoint.path).createSync();
+          expect(
+            (await dss.getDownloadsDirectory()).path,
+            tizen ? custom : p.join(tmpRoot.path, 'support', 'downloads'),
+            reason: tizen ? 'the TV retries the chosen drive' : 'desktop keeps its cached root until refresh',
+          );
+        },
+      );
+    }
 
     test('resolves under POSIX chmod restrictions (environment-dependent smoke)', () async {
       final settings = await SettingsService.getInstance();

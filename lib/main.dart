@@ -48,6 +48,7 @@ import 'widgets/settings_builder.dart';
 import 'utils/iphone_duo.dart';
 import 'utils/platform_detector.dart';
 import 'services/tizen/samsung_platform_service.dart';
+import 'services/tizen/tizen_download_support.dart';
 import 'services/tizen/tizen_log_collector.dart';
 import 'utils/pointer_scroll_axis.dart';
 import 'services/apple_tv_remote_touch_service.dart';
@@ -988,6 +989,10 @@ Future<_StartupDependencies> _initializeStartup(SettingsService settings) async 
       await _optionalGatePhase(StartupPhase.certificateTrust, () => userAuthorities);
     }
 
+    // Samsung TV: check the app data dir is writable before any download UI
+    // or the download manager reads PlatformDetector.supportsDownloads.
+    if (PlatformDetector.isTizen()) await TizenDownloadSupport.instance.init();
+
     final storage = await _gatePhase(StartupPhase.storage, StorageService.getInstance);
     markStartupPhase('platform-services');
 
@@ -1038,6 +1043,9 @@ void _startNonessentialInitialization(SettingsService settings) {
     () => initializeDateFormatting(settings.read(SettingsService.appLocale).intlLocaleName, null),
   );
   bestEffort('Download storage', () => DownloadStorageService.instance.initialize(settings));
+  // Samsung TV: log what storage the TV offers, after the first frame (a sleeping
+  // USB disk must not hold up the splash).
+  if (PlatformDetector.isTizen()) bestEffort('Tizen storage probe', TizenDownloadSupport.instance.logStorageProbe);
   bestEffort('Trackers', TrackerCoordinator.instance.initialize);
 
   bestEffort('Legacy image cache cleanup', () async {

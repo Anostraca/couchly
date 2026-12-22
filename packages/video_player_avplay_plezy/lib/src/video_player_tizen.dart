@@ -87,6 +87,8 @@ class VideoPlayerTizen extends VideoPlayerPlatform {
               };
       case DataSourceType.file:
         message.uri = dataSource.uri;
+        // Plezy: local files honour playerOptions (startPosition) too.
+        message.playerOptions = dataSource.playerOptions;
       case DataSourceType.contentUri:
         message.uri = dataSource.uri;
     }

@@ -12,6 +12,7 @@ import '../media/media_item.dart';
 import '../media/media_item_types.dart';
 import '../utils/app_logger.dart';
 import '../utils/formatters.dart';
+import '../utils/platform_detector.dart';
 import 'settings_service.dart';
 
 /// Thrown when the downloads storage layer cannot create or access a directory
@@ -179,7 +180,12 @@ class DownloadStorageService {
     final baseDir = await _getBaseAppDir();
     final downloadsDir = await _ensureDirectoryExists(Directory(path.join(baseDir.path, 'downloads')));
     await _excludeFromBackup(downloadsDir);
-    _baseDownloadsDir = downloadsDir;
+    // Samsung TV: the chosen USB drive may mount later (plugged in after a
+    // refused download, or late after standby), so the fallback is not pinned
+    // while a drive is chosen; the next lookup tries the drive again.
+    if (!(PlatformDetector.isTizen() && _customDownloadPath != null && _customPathType == 'file')) {
+      _baseDownloadsDir = downloadsDir;
+    }
     return downloadsDir;
   }
 

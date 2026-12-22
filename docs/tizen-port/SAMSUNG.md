@@ -15,6 +15,7 @@ Code: `packages/plezy_tizen_platform/` (C++ plugin, channel `com.plezy/tizen_pla
 | Screen saver off during playback | **Doable** | `libcapi-screensaver.so` timeout reset every 30 s |
 | Deep links / app control with extra data | **Doable, no native code** | Embedder's `tizen/internal/app_control_event` channel |
 | Device info (model, firmware, UI resolution) | **Doable** | `system_info` platform keys |
+| Downloads to TV storage or USB, offline playback | **Doable, no native code** | background_downloader desktop engine + storage C API over `dart:ffi` (section 8) |
 | Panel class (4K/8K), HDR capability | **Not available publicly** | Web-only `webapis.productinfo`/`avinfo`; probe vendor keys on the TV |
 | Bixby / voice commands | **Not available** to a .NET/Flutter app | Only `webapis.voiceinteraction` (web apps) |
 | Smart Hub Preview / home tiles | **Not available** | Web apps only, and documented for 2016–2021 TVs |
@@ -162,6 +163,43 @@ apps (`webapis.productinfo.is8KPanelSupported`, `webapis.avinfo.isHdrTvSupport`)
 `Tizen.TV.SmartHubConfig` (country, server type) needs `http://developer.samsung.com/privilege/productinfo`
 (public level) and is .NET-only. `TODO(tizen-verify)`: probe vendor keys on the S95F; until then
 treat HDR as known from the model (S95F: HDR10/HDR10+/HLG, 4K).
+
+## 8. Downloads (offline copies)
+
+**Doable, no native code.** flutter-tizen reports `TargetPlatform.linux`, so background_downloader
+runs its pure-Dart desktop engine on the TV: isolates, HTTP Range resume, pause/resume/cancel,
+retries, the holding queue and a `.part` file renamed on completion. Dart `int` is 64-bit on armv7
+and the Dart VM uses 64-bit file offsets, so files over 4 GB are fine except on FAT32.
+
+Tizen-only layer (`lib/services/tizen/tizen_storage.dart`, `tizen_download_support.dart`):
+
+- Startup gate (`TizenDownloadSupport.init`, awaited before the download UI reads
+  `PlatformDetector.supportsDownloads`): downloads show only when the app data dir is writable.
+  After the first frame, `logStorageProbe` (background isolate) logs one `[TizenStorage]` line with
+  the app data dir (free/total via `statvfs64`, filesystem from `/proc/mounts`, writable), every
+  storage the storage C API reports (`libstorage.so.0.1`, `storage_foreach_device_supported`; type,
+  state, root, free/total, filesystem, write probe) and the `/opt/media` listing.
+- Pre-start check (`ensureRoom`): the engine's free-space guard throws on 32-bit ABIs and skips
+  itself, so the TV asks the server for the size (HEAD) and refuses a download that would leave less
+  than 512 MB free, a file of 4 GB or more on FAT32, and a download whose USB drive was removed (or
+  that would fall back to the internal flash behind the user's back). ENOSPC during a transfer is
+  still a storage failure in the engine.
+- Location: Settings > Downloads lists mounted, writable USB drives (downloads go to `<drive>/Plezy/Downloads`, artwork to `<drive>/Plezy/artwork`);
+  "Reset to default" returns to the app data dir. Needs `http://tizen.org/privilege/externalstorage`.
+- Playback: the bridge hands AVPlay's CAPI player the bare path of a downloaded copy (with
+  `startPosition`, which the plugin now forwards for files); sidecar subtitles (`file:` URIs) are read
+  from disk by the overlay. A copy on a pulled USB drive is not reachable, so playback streams.
+- Embedded subtitles: AVPlay shows none, so at download time every embedded *text* stream is
+  extracted into `<video>_subs/<streamId>.<ext>` (Plex: `PlexEmbeddedSubtitles` selection, decision
+  and WebVTT extraction, selection put back; Jellyfin: `/Videos/{id}/{source}/Subtitles/{index}/Stream.{ext}`)
+  and labelled from the cached stream list like streamed ones. Bitmap streams (PGS, VobSub) are not
+  extracted: a downloaded copy has no PGS subtitles on the TV. A failed extraction never fails the
+  video; it stays pending for the supplementary repair pass.
+
+`TODO(tizen-verify)`: the probe line on the S95F (storage API library name, whether USB drives are
+reported, writable with `externalstorage`), AVPlay opening a file in the app data dir and on USB,
+and whether downloads keep running while the app is in the background (if not, try
+`<background-category value="download"/>` in `ui-application`).
 
 ## Manifest needs (tizen-manifest.xml, owned by the boot stream)
 

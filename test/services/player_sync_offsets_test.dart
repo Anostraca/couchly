@@ -6,6 +6,7 @@ import 'package:plezy/mpv/mpv.dart';
 import 'package:plezy/services/player_sync_offsets.dart';
 import 'package:plezy/services/scoped_player_prefs.dart';
 import 'package:plezy/services/settings_service.dart';
+import 'package:plezy/utils/platform_detector.dart';
 
 import '../test_helpers/media_items.dart';
 import '../test_helpers/prefs.dart';
@@ -56,6 +57,22 @@ void main() {
     await offsets.applyFor(testMediaItem(id: 'movie-1', serverId: 'server-a'));
     expect(player.writes.last, ('sub-delay', '0.0'));
     expect(offsets.subtitleMs, 0);
+  });
+
+  test('on Tizen only the subtitle offset applies: AVPlay has no audio delay', () async {
+    TvDetectionService.debugSetTizenOverride(true);
+    addTearDown(() => TvDetectionService.debugSetTizenOverride(null));
+    await settings.write(SettingsService.syncOffsetScope, PlayerSettingScope.global);
+    await ScopedPlayerPrefs.write(ScopedPlayerPrefs.audioSyncOffset, episode('ep-1'), 300);
+    await ScopedPlayerPrefs.write(ScopedPlayerPrefs.subtitleSyncOffset, episode('ep-1'), -400);
+
+    await offsets.applyFor(episode('ep-1'));
+
+    // The subtitle overlay reads the recorded value; the audio one stays zero
+    // so it cannot light the player's settings button.
+    expect(player.writes, [('sub-delay', '-0.4')]);
+    expect(offsets.audioMs, 0);
+    expect(offsets.subtitleMs, -400);
   });
 }
 

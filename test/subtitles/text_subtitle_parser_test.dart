@@ -78,6 +78,9 @@ Comment: 0,0:00:09.00,0:00:10.00,Default,,0,0,0,,ignored
       expect(cues[0].end, const Duration(seconds: 2, milliseconds: 500));
       expect(cues[0].plainText, 'Plain, with comma\nsecond line');
       expect(cues[0].spans.single.color, 0xFFFFFFFF);
+      // ASS cues carry their origin for sub-ass-override; SRT cues do not.
+      expect(cues.every((c) => c.fromAss), isTrue);
+      expect(TextSubtitleParser.parseSrt('1\n00:00:01,000 --> 00:00:02,000\nHi\n').single.fromAss, isFalse);
     });
 
     test('style alignment, bold and colour; \\pos maps through PlayRes', () {

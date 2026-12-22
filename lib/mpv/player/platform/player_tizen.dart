@@ -19,10 +19,12 @@ import 'tizen/avplay_bridge.dart';
 /// by [AvplayBridge], a Dart stand-in for the native plugin other backends
 /// have.
 ///
-/// Native text subtitles (embedded SRT/ASS/WebVTT the TV decodes) arrive as
-/// plain text on [tizenSubtitleText]; external sidecars are listed as tracks
-/// but never opened natively — the Flutter subtitle overlay renders them from
-/// the selected track's `uri` and hides them with `sub-visibility`
+/// AVPlay shows no subtitle itself: its text callback stalls the player for
+/// good on the next seek, so embedded subtitle tracks are not listed. The
+/// servers hand every subtitle the TV can show over as a sidecar (embedded
+/// text streams extracted on the fly); sidecars are listed as tracks but
+/// never opened natively — the Flutter subtitle overlay renders them from the
+/// selected track's `uri` and hides them with `sub-visibility`
 /// ([tizenSubtitleVisibility]).
 ///
 /// A server transcode is restarted at the target on seek (see
@@ -59,9 +61,8 @@ class PlayerTizen extends PlayerBase
   @override
   bool get providesNativeStats => true;
 
-  /// Text of the native subtitle cue currently due, null when none is. Lines
-  /// are joined with `\n`. Silent unless a native (embedded) text track is
-  /// selected and `sub-visibility` is on.
+  /// Native subtitle cue text: never fed (AVPlay's subtitles stay silent),
+  /// only cleared.
   @override
   Stream<String?> get tizenSubtitleText => _bridge.subtitleText;
 
@@ -213,6 +214,10 @@ class PlayerTizen extends PlayerBase
         await setRate(double.tryParse(value) ?? 1.0);
       case 'sub-visibility':
         await invoke('setSubtitleVisible', {'visible': value != 'no'});
+      // The Flutter subtitle overlay applies the delay, reading it from
+      // PlayerSyncOffsets; AVPlay itself shows no subtitles.
+      case 'sub-delay':
+        break;
       // Not an mpv property: request PlusPlayer's UHD mode for the next open
       // (on by default).
       case 'tizen-mode-4k':
@@ -272,8 +277,8 @@ class PlayerTizen extends PlayerBase
     if (args.isNotEmpty) _logUnsupportedOnce('command ${args.first}');
   }
 
-  /// AVPlay renders text subtitles through [tizenSubtitleText]; there is no
-  /// libass and no font directory to prepare.
+  /// The Flutter overlay draws every subtitle; there is no libass and no font
+  /// directory to prepare.
   @override
   Future<void> configureSubtitleFonts() async {}
 

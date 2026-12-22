@@ -1098,6 +1098,18 @@ class Translations$settings$en {
 	/// en: 'Current: ${path}'
 	String currentPath({required Object path}) => 'Current: ${path}';
 
+	/// en: 'Download to USB drive'
+	String get tizenUsbDriveTitle => 'Download to USB drive';
+
+	/// en: 'No writable USB drive found. Connect a drive to the TV and try again.'
+	String get tizenNoUsbDrive => 'No writable USB drive found. Connect a drive to the TV and try again.';
+
+	/// en: '${name} (${free} free)'
+	String tizenUsbDriveOption({required Object name, required Object free}) => '${name} (${free} free)';
+
+	/// en: '${name} (${free} free, FAT32: files up to 4 GB)'
+	String tizenUsbDriveFatOption({required Object name, required Object free}) => '${name} (${free} free, FAT32: files up to 4 GB)';
+
 	/// en: 'Download location changed'
 	String get downloadLocationChanged => 'Download location changed';
 
@@ -4797,6 +4809,15 @@ class Translations$downloads$en {
 
 	/// en: 'Downloads stopped because available storage could not be checked. Check the download location, then retry.'
 	String get storageUnavailable => 'Downloads stopped because available storage could not be checked. Check the download location, then retry.';
+
+	/// en: 'The USB drive chosen for downloads is not connected. Reconnect it, or reset the download location in Settings.'
+	String get tizenDriveMissing => 'The USB drive chosen for downloads is not connected. Reconnect it, or reset the download location in Settings.';
+
+	/// en: 'This file is 4 GB or larger and the USB drive is formatted as FAT32, which cannot store it. Use a drive formatted as exFAT, or the TV storage.'
+	String get tizenFileTooLargeForFat => 'This file is 4 GB or larger and the USB drive is formatted as FAT32, which cannot store it. Use a drive formatted as exFAT, or the TV storage.';
+
+	/// en: 'Not enough space: the file needs ${size} and ${free} is free.'
+	String tizenNotEnoughSpace({required Object size, required Object free}) => 'Not enough space: the file needs ${size} and ${free} is free.';
 
 	/// en: '${count} episodes queued for download'
 	String episodesQueued({required Object count}) => '${count} episodes queued for download';
@@ -8553,6 +8574,10 @@ extension on Translations {
 			'settings.selectFolder' => 'Select Folder',
 			'settings.resetToDefault' => 'Reset to Default',
 			'settings.currentPath' => ({required Object path}) => 'Current: ${path}',
+			'settings.tizenUsbDriveTitle' => 'Download to USB drive',
+			'settings.tizenNoUsbDrive' => 'No writable USB drive found. Connect a drive to the TV and try again.',
+			'settings.tizenUsbDriveOption' => ({required Object name, required Object free}) => '${name} (${free} free)',
+			'settings.tizenUsbDriveFatOption' => ({required Object name, required Object free}) => '${name} (${free} free, FAT32: files up to 4 GB)',
 			'settings.downloadLocationChanged' => 'Download location changed',
 			'settings.downloadLocationReset' => 'Download location reset to default',
 			'settings.downloadLocationInvalid' => 'Selected folder is not writable',
@@ -8700,12 +8725,12 @@ extension on Translations {
 			'themeEditor.savedLocked' => 'Saved — unlocks with the Theme & Icon Pack',
 			'themeEditor.title' => 'Custom Theme',
 			'themeEditor.startFrom' => 'Start from',
+			_ => null,
+		} ?? switch (path) {
 			'themeEditor.startFromDescription' => 'Copy all colors from another theme',
 			'themeEditor.colors' => 'Colors',
 			'themeEditor.preview' => 'Preview',
 			'themeEditor.slots.bg' => 'Background',
-			_ => null,
-		} ?? switch (path) {
 			'themeEditor.slots.surface' => 'Surface',
 			'themeEditor.slots.outline' => 'Outline',
 			'themeEditor.slots.text' => 'Text',
@@ -9214,12 +9239,12 @@ extension on Translations {
 			'profiles.borrowConnectionBorrowed' => 'Connection borrowed.',
 			'profiles.borrowFailed' => 'Failed to borrow connection.',
 			'profiles.incorrectPin' => 'Incorrect PIN.',
+			_ => null,
+		} ?? switch (path) {
 			'profiles.incorrectPinTryAgain' => 'Incorrect PIN. Please try again.',
 			'profiles.sourceProfileMissingParentAccount' => 'Source profile is missing its parent account.',
 			'profiles.failedToLoadHomeUsers' => 'Could not load your Plex Home users. Check your connection and try again.',
 			'profiles.failedToVerifyPin' => 'Failed to verify PIN.',
-			_ => null,
-		} ?? switch (path) {
 			'profiles.newProfile' => 'New profile',
 			'profiles.profileNameHint' => 'e.g. Guests, Kids, Family Room',
 			'profiles.pinProtectionOptional' => 'PIN protection (optional)',
@@ -9728,12 +9753,12 @@ extension on Translations {
 			'liveTv.recordingCancelled' => 'Recording canceled',
 			'liveTv.recordingRuleDeleted' => 'Recording rule deleted',
 			'liveTv.processRecordingRules' => 'Re-evaluate rules',
+			_ => null,
+		} ?? switch (path) {
 			'liveTv.recordingInProgress' => 'Recording now',
 			'liveTv.recordingsCount' => ({required Object count}) => '${count} scheduled',
 			'liveTv.editRule' => 'Edit rule',
 			'liveTv.editRuleAction' => 'Edit',
-			_ => null,
-		} ?? switch (path) {
 			'liveTv.recordingRuleUpdated' => 'Recording rule updated',
 			'liveTv.guideReloadRequested' => 'Guide refresh requested',
 			'liveTv.guideReloadFailed' => 'Couldn\'t refresh the guide',
@@ -9993,6 +10018,9 @@ extension on Translations {
 			'downloads.serverErrorBitrate' => 'Server error: file may exceed the remote bitrate limit',
 			'downloads.storageFull' => 'Downloads stopped to protect available storage. Free some space or choose another download location, then retry.',
 			'downloads.storageUnavailable' => 'Downloads stopped because available storage could not be checked. Check the download location, then retry.',
+			'downloads.tizenDriveMissing' => 'The USB drive chosen for downloads is not connected. Reconnect it, or reset the download location in Settings.',
+			'downloads.tizenFileTooLargeForFat' => 'This file is 4 GB or larger and the USB drive is formatted as FAT32, which cannot store it. Use a drive formatted as exFAT, or the TV storage.',
+			'downloads.tizenNotEnoughSpace' => ({required Object size, required Object free}) => 'Not enough space: the file needs ${size} and ${free} is free.',
 			'downloads.episodesQueued' => ({required Object count}) => '${count} episodes queued for download',
 			'downloads.downloadDeleted' => 'Download deleted',
 			'downloads.deleteConfirm' => ({required Object title}) => 'Delete "${title}" from this device?',
@@ -10239,6 +10267,8 @@ extension on Translations {
 			'performanceOverlay.displayFps' => 'Display FPS',
 			'performanceOverlay.avSync' => 'A/V Sync',
 			'performanceOverlay.dropped' => 'Dropped',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.dvRpus' => 'DV RPUs',
 			'performanceOverlay.dvRpuAverage' => 'DV RPU Avg',
 			'performanceOverlay.dvSampleAverage' => 'DV Sample Avg',
@@ -10246,8 +10276,6 @@ extension on Translations {
 			'performanceOverlay.minLuma' => 'Min Luma',
 			'performanceOverlay.maxCll' => 'MaxCLL',
 			'performanceOverlay.maxFall' => 'MaxFALL',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.cacheUsed' => 'Cache Used',
 			'performanceOverlay.cacheLimit' => 'Cache Limit',
 			'performanceOverlay.speed' => 'Speed',

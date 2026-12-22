@@ -255,8 +255,24 @@ class PlatformDetector {
   }
 
   /// Whether offline downloads are offered. Apple TV has no user-accessible
-  /// storage; the Tizen TV port drops downloads (no background downloader).
-  static bool supportsDownloads() => !isAppleTV() && !isTizen();
+  /// storage; a Tizen TV offers them once startup found a writable location
+  /// (`TizenDownloadSupport.init`).
+  static bool supportsDownloads() => !isAppleTV() && (!isTizen() || tizenDownloadsAvailable);
+
+  /// Whether the Tizen storage probe found a writable download location.
+  static bool get tizenDownloadsAvailable => _tizenDownloadsAvailable;
+  static bool _tizenDownloadsAvailable = false;
+
+  /// Set by the Tizen storage probe at startup (and by tests).
+  static void setTizenDownloadsAvailable(bool value) => _tizenDownloadsAvailable = value;
+
+  /// Whether the video player can shift audio against the picture (mpv
+  /// `audio-delay`). AVPlay on Tizen has no audio delay.
+  static bool supportsAudioSyncOffset() => !isTizen();
+
+  /// Whether subtitles can be shifted against the picture (mpv `sub-delay`).
+  /// True everywhere: on Tizen the Flutter subtitle overlay applies it.
+  static bool supportsSubtitleSyncOffset() => true;
 
   /// True on Android Automotive OS head units.
   static bool isAutomotive() {

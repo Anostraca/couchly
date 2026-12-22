@@ -61,6 +61,26 @@ class _FakeLoader extends SubtitleSourceLoader {
   }
 }
 
+/// Fails the first load, succeeds after.
+class _FlakyLoader extends SubtitleSourceLoader {
+  final SubtitleTimeline timeline;
+  int calls = 0;
+  _FlakyLoader(this.timeline);
+
+  @override
+  Future<SubtitleTimeline> load(String uri, {String? codec}) async {
+    if (calls++ == 0) throw TimeoutException('first response');
+    return timeline;
+  }
+}
+
+/// A load whose teardown fails, like an extraction aborted mid-request.
+class _FailingCancelLoader extends SubtitleSourceLoader {
+  @override
+  Stream<SubtitleTimeline> watch(String uri, {String? codec}) =>
+      StreamController<SubtitleTimeline>(onCancel: () => Future<void>.error(StateError('HTTP 500'))).stream;
+}
+
 TextSubtitleCue cue(int startMs, int endMs, String text) => TextSubtitleCue(
   start: Duration(milliseconds: startMs),
   end: Duration(milliseconds: endMs),
@@ -130,6 +150,71 @@ void main() {
     player.track.add(const TrackSelection(subtitle: SubtitleTrack.off));
     await settle(tester);
     expect(find.text('Second'), findsNothing);
+    await unmount(tester);
+  });
+
+  testWidgets('an extracted embedded stream: cues show as they arrive; switching off stops the download', (
+    tester,
+  ) async {
+    var cancelled = false;
+    final source = StreamController<List<int>>(onCancel: () => cancelled = true);
+    final loader = SubtitleSourceLoader(openStream: (_) => source.stream, progressiveEmitInterval: Duration.zero);
+    await pumpOverlay(tester, loader: loader);
+    player.track.add(
+      TrackSelection(
+        subtitle: SubtitleTrack.uri(
+          'http://plex/video/:/transcode/universal/subtitles?subtitleStreamID=7&plezyPartId=9',
+          codec: 'srt',
+        ),
+      ),
+    );
+    await settle(tester);
+    player.position.add(const Duration(milliseconds: 1500));
+    await settle(tester);
+    expect(find.text('Early'), findsNothing);
+
+    source.add('WEBVTT\n\n00:01.000 --> 00:02.000\nEarly\n\n'.codeUnits);
+    await settle(tester);
+    expect(find.text('Early'), findsOneWidget);
+
+    player.track.add(const TrackSelection(subtitle: SubtitleTrack.off));
+    await settle(tester);
+    expect(find.text('Early'), findsNothing);
+    expect(cancelled, isTrue);
+    await unmount(tester);
+  });
+
+  testWidgets('a failed load is retried when the same track is selected again', (tester) async {
+    final loader = _FlakyLoader(SubtitleTimeline([cue(0, 10000, 'Second try')]));
+    await pumpOverlay(tester, loader: loader);
+    final selection = TrackSelection(subtitle: SubtitleTrack.uri('http://jf/Stream.srt', codec: 'srt'));
+    player.track.add(selection);
+    await settle(tester);
+    expect(loader.calls, 1);
+    player.position.add(const Duration(seconds: 1));
+    await settle(tester);
+    expect(find.text('Second try'), findsNothing);
+
+    player.track.add(selection);
+    await settle(tester);
+    player.position.add(const Duration(seconds: 2));
+    await settle(tester);
+    expect(loader.calls, 2);
+    expect(find.text('Second try'), findsOneWidget);
+
+    // A load that worked is not fetched again.
+    player.track.add(selection);
+    await settle(tester);
+    expect(loader.calls, 2);
+    await unmount(tester);
+  });
+
+  testWidgets('an error from cancelling a load does not escape', (tester) async {
+    await pumpOverlay(tester, loader: _FailingCancelLoader());
+    player.track.add(TrackSelection(subtitle: SubtitleTrack.uri('http://jf/Stream.srt', codec: 'srt')));
+    await settle(tester);
+    player.track.add(const TrackSelection(subtitle: SubtitleTrack.off));
+    await settle(tester);
     await unmount(tester);
   });
 

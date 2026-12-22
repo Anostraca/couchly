@@ -15,6 +15,7 @@ import 'package:plezy/providers/playback_state_provider.dart';
 import 'package:plezy/services/live_seek_accumulator.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/services/video_volume_controller.dart';
+import 'package:plezy/focus/tizen_held_key_burst.dart';
 import 'package:plezy/utils/platform_detector.dart';
 import 'package:plezy/watch_together/providers/watch_together_provider.dart';
 import 'package:plezy/focus/transport_keys.dart';
@@ -293,6 +294,65 @@ void main() {
       expect(player.seeks.single, const Duration(minutes: 10) + const Duration(seconds: 175));
 
       await settleFeedback(tester);
+    });
+
+    group('on Tizen', () {
+      // The Samsung remote sends a held arrow as down/up pairs about every
+      // 180 ms, never KeyRepeatEvent.
+      setUp(() => TvDetectionService.debugSetTizenOverride(true));
+      tearDown(() => TvDetectionService.debugSetTizenOverride(null));
+
+      Future<void> samsungPress(WidgetTester tester, LogicalKeyboardKey key) async {
+        await tester.sendKeyDownEvent(key);
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.sendKeyUpEvent(key);
+        await tester.pump(const Duration(milliseconds: 120));
+      }
+
+      testWidgets('a held arrow accelerates and commits exactly one seek after the hold', (tester) async {
+        await pumpControls(tester);
+
+        for (var i = 0; i < 9; i++) {
+          await samsungPress(tester, LogicalKeyboardKey.arrowRight);
+        }
+        expect(player.seeks, isEmpty, reason: 'releases inside the hold must not commit');
+
+        await tester.pump(TizenHeldKeyBurst.defaultWindow);
+        // Same total as a KeyRepeatEvent hold: 10 + 5 x 15 + 3 x 30.
+        expect(player.seeks, [const Duration(minutes: 10) + const Duration(seconds: 175)]);
+        expect(chrome.controlsVisible, isFalse);
+
+        await settleFeedback(tester);
+      });
+
+      testWidgets('a single press seeks promptly', (tester) async {
+        await pumpControls(tester);
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump(TizenHeldKeyBurst.defaultWindow + const Duration(milliseconds: 20));
+
+        expect(player.seeks, [const Duration(minutes: 10, seconds: 10)]);
+
+        await settleFeedback(tester);
+      });
+
+      testWidgets('a direction change mid-hold commits the first burst and starts over', (tester) async {
+        await pumpControls(tester);
+
+        for (var i = 0; i < 3; i++) {
+          await samsungPress(tester, LogicalKeyboardKey.arrowRight);
+        }
+        await samsungPress(tester, LogicalKeyboardKey.arrowLeft);
+        expect(player.seeks, [const Duration(minutes: 10, seconds: 40)]);
+        await samsungPress(tester, LogicalKeyboardKey.arrowLeft);
+        await tester.pump(TizenHeldKeyBurst.defaultWindow);
+
+        expect(player.seeks, [const Duration(minutes: 10, seconds: 40), const Duration(minutes: 10, seconds: 15)]);
+
+        await settleFeedback(tester);
+      });
     });
 
     testWidgets('up-arrow still raises the chrome as the deliberate escape hatch', (tester) async {

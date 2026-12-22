@@ -67,50 +67,61 @@ class PlaybackSettingsScreen extends StatelessWidget {
         return SettingsPage(
           title: Text(t.settings.videoPlayback),
           children: [
-            SettingsGroup(
-              title: t.settings.player,
-              children: [
-                if (Platform.isAndroid) _playerBackendSelector(),
-                if (PlatformDetector.supportsExternalPlayers()) _externalPlayerTile(),
-                // No mpv on Tizen (AVPlay backend).
-                if (!exoActive && !PlatformDetector.isTizen()) _mpvConfigTile(),
-                _hardwareDecodingTile(),
-                if (exoActive) _playbackBufferTile(),
-                if (exoActive) _tunneledPlaybackTile(),
-                if (PlatformDetector.supportsPictureInPicture()) _autoPipTile(),
-              ],
-            ),
+            // Tizen (AVPlay) has no tile in the Player or Video & Display
+            // groups: no backend choice, mpv config, external player or PiP,
+            // the TV picks its own decoder (hwdec is an mpv property), and it
+            // deinterlaces and switches display modes itself. An empty group
+            // would still draw its header, so both groups go.
+            if (!PlatformDetector.isTizen())
+              SettingsGroup(
+                title: t.settings.player,
+                children: [
+                  if (Platform.isAndroid) _playerBackendSelector(),
+                  if (PlatformDetector.supportsExternalPlayers()) _externalPlayerTile(),
+                  // No mpv on Tizen (AVPlay backend).
+                  if (!exoActive && !PlatformDetector.isTizen()) _mpvConfigTile(),
+                  _hardwareDecodingTile(),
+                  if (exoActive) _playbackBufferTile(),
+                  if (exoActive) _tunneledPlaybackTile(),
+                  if (PlatformDetector.supportsPictureInPicture()) _autoPipTile(),
+                ],
+              ),
 
-            SettingsGroup(
-              title: t.settings.videoAndDisplay,
-              children: [
-                if (Platform.isAndroid) _matchContentFrameRateTile(),
-                if (Platform.isAndroid && PlatformDetector.isTV()) _matchContentResolutionTile(),
-                if (Platform.isWindows || Platform.isMacOS) _matchRefreshRateTile(),
-                if (Platform.isWindows) _matchDynamicRangeTile(),
-                if (showDisplaySwitchDelay) _displaySwitchDelayTile(),
-                if (showDisableDolbyVision) _disableDolbyVisionTile(),
-                if (showDvConversionMode) _dvConversionModeTile(),
-                // mpv-only: ExoPlayer always leaves the conversion to the device.
-                if (Platform.isAndroid && !exoActive) _hdrSdrConversionTile(),
-                // mpv-only (#2149): ExoPlayer has no filter chain, so the
-                // tile disappears while the ExoPlayer backend is active.
-                if (!exoActive) _deinterlaceTile(),
-                // TODO: "Extend video into display cutout" toggle (#1769)
-                // goes here, Android-only.
-              ],
-            ),
+            if (!PlatformDetector.isTizen())
+              SettingsGroup(
+                title: t.settings.videoAndDisplay,
+                children: [
+                  if (Platform.isAndroid) _matchContentFrameRateTile(),
+                  if (Platform.isAndroid && PlatformDetector.isTV()) _matchContentResolutionTile(),
+                  if (Platform.isWindows || Platform.isMacOS) _matchRefreshRateTile(),
+                  if (Platform.isWindows) _matchDynamicRangeTile(),
+                  if (showDisplaySwitchDelay) _displaySwitchDelayTile(),
+                  if (showDisableDolbyVision) _disableDolbyVisionTile(),
+                  if (showDvConversionMode) _dvConversionModeTile(),
+                  // mpv-only: ExoPlayer always leaves the conversion to the device.
+                  if (Platform.isAndroid && !exoActive) _hdrSdrConversionTile(),
+                  // mpv-only (#2149): ExoPlayer has no filter chain, so the
+                  // tile disappears while the ExoPlayer backend is active.
+                  if (!exoActive) _deinterlaceTile(),
+                  // TODO: "Extend video into display cutout" toggle (#1769)
+                  // goes here, Android-only.
+                ],
+              ),
 
             SettingsGroup(
               title: t.settings.audio,
               children: [
                 if (PlatformDetector.supportsAudioPassthrough()) _audioPassthroughTile(),
                 if (PlatformDetector.isTizen()) _tizenTrueHdPassthroughTile(),
-                _audioChannelLimitTile(exoActive: exoActive),
-                // Only a stereo fold mixes the center away; any fold can clip.
-                if (channelLimit == AudioChannelLimit.stereo) _downmixCenterBoostTile(),
-                if (channelLimit != AudioChannelLimit.original) _downmixNormalizeTile(),
-                _maxVolumeTile(),
+                // AVPlay has no channel mixer and caps volume at 100%, so on
+                // Tizen these would be dead controls.
+                if (!PlatformDetector.isTizen()) ...[
+                  _audioChannelLimitTile(exoActive: exoActive),
+                  // Only a stereo fold mixes the center away; any fold can clip.
+                  if (channelLimit == AudioChannelLimit.stereo) _downmixCenterBoostTile(),
+                  if (channelLimit != AudioChannelLimit.original) _downmixNormalizeTile(),
+                  _maxVolumeTile(),
+                ],
               ],
             ),
 

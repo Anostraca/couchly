@@ -30,6 +30,8 @@ import 'package:saf_util/saf_util_platform_interface.dart' show SafDocumentFile;
 import '../models/download_models.dart';
 import '../services/offline_mode_source.dart';
 import '../services/download_storage_service.dart';
+import 'tizen/tizen_download_support.dart';
+import 'tizen/tizen_embedded_subtitle_download.dart';
 import '../i18n/strings.g.dart';
 import '../utils/app_logger.dart';
 import '../utils/serial_future_queue.dart';
@@ -242,7 +244,8 @@ class DownloadManagerService {
   static const _maxConsecutiveFailures = 3;
 
   static bool get platformDownloadsSupported =>
-      downloadsSupportedFor(tvosBuild: _tvosBuild) && !PlatformDetector.isTizen();
+      downloadsSupportedFor(tvosBuild: _tvosBuild) &&
+      (!PlatformDetector.isTizen() || PlatformDetector.tizenDownloadsAvailable);
 
   @visibleForTesting
   static bool downloadsSupportedFor({required bool tvosBuild}) => !tvosBuild;
@@ -2175,7 +2178,9 @@ class DownloadManagerService {
     appLogger.e('Failed to prepare download for $globalKey', error: e, stackTrace: st);
     // `toString()` carries the runtime type, request host and path; the row
     // gets the localized reason and the log keeps the detail.
-    final errorMessage = t.downloads.errorDownloadFailedWithReason(reason: localizedErrorReason(e));
+    final errorMessage = e is TizenDownloadRefusal
+        ? e.display
+        : t.downloads.errorDownloadFailedWithReason(reason: localizedErrorReason(e));
     final existing = await _database.getDownloadedMedia(globalKey);
     if (_isRetryablePrepareFailure(e) &&
         existing != null &&
@@ -2346,6 +2351,16 @@ class DownloadManagerService {
           _deleteFileIfExists(File(downloadFilePath), 'stale video before re-download'),
           _deleteFileIfExists(File('$downloadFilePath.part'), 'stale .part before re-download'),
         ]);
+
+        // Samsung TV: the downloader cannot read free space on 32-bit ABIs, and
+        // USB drives can be FAT32 or pulled out, so the TV checks first.
+        if (PlatformDetector.isTizen()) {
+          await TizenDownloadSupport.instance.ensureRoom(
+            filePath: downloadFilePath,
+            customRoot: _storageService.customFileRootPath,
+            expectedBytes: () => DownloadTask(url: url, filename: path.basename(downloadFilePath)).expectedFileSize(),
+          );
+        }
 
         await File(downloadFilePath).parent.create(recursive: true);
 
@@ -3409,7 +3424,12 @@ class DownloadManagerService {
             continue;
           }
           await file.parent.create(recursive: true);
-          await _http.downloadFile(subtitle.url, subtitlePath);
+          if (subtitle.embedded) {
+            // Samsung TV: the server extracts the stream from the container.
+            await downloadTizenEmbeddedSubtitle(subtitle, subtitlePath, http: _http);
+          } else {
+            await _http.downloadFile(subtitle.url, subtitlePath);
+          }
           appLogger.d('Downloaded subtitle ${subtitle.id} for $globalKey');
         } catch (e, st) {
           allSettled = false;

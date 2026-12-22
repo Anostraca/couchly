@@ -19,6 +19,11 @@ class DownloadSubtitleSpec {
   final bool forced;
   final String? displayTitle;
 
+  /// A stream embedded in the container, which the server extracts while it
+  /// is fetched (Samsung TV only: its player shows no embedded subtitle).
+  /// The fetch can take minutes; see `downloadTizenEmbeddedSubtitle`.
+  final bool embedded;
+
   const DownloadSubtitleSpec({
     required this.id,
     required this.url,
@@ -27,6 +32,7 @@ class DownloadSubtitleSpec {
     this.languageCode,
     this.forced = false,
     this.displayTitle,
+    this.embedded = false,
   });
 }
 

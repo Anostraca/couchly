@@ -31,6 +31,7 @@ import '../../mpv/mpv.dart';
 import '../overlay_sheet.dart';
 import '../../focus/dpad_navigator.dart';
 import '../../focus/focus_navigation_intent.dart';
+import '../../focus/tizen_held_key_burst.dart';
 import '../../focus/transport_keys.dart';
 
 import '../../database/app_database.dart';
@@ -867,6 +868,9 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
   late final DebouncedSeekAccumulator _hiddenSeek;
   bool? _hiddenSeekForward;
   int _hiddenSeekRepeatCount = 0;
+  // Tizen: the remote sends a held arrow as down/up pairs; this reassembles
+  // the hold so it accelerates and commits once.
+  late final TizenHeldKeyBurst _hiddenSeekBurst = TizenHeldKeyBurst(onBurstEnd: _flushHiddenDirectionalSeek);
   // Current marker state
   MediaMarker? _currentMarker;
 
@@ -1125,6 +1129,7 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
     _skipButtonDismissTimer?.cancel();
     _singleTapTimer?.cancel();
     _seekThrottle.cancel();
+    _hiddenSeekBurst.cancel();
     _hiddenSeek.dispose();
     _edgeAdjustmentTracker.cancel();
     _edgeAdjustmentIndicator.dispose();

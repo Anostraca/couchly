@@ -85,6 +85,7 @@ import 'playback_initialization_types.dart';
 import 'subtitle_preference.dart';
 import 'track_selection_service.dart';
 import 'video_decode_capabilities.dart';
+import 'tizen/plex_embedded_subtitles.dart';
 import 'tizen/tizen_media_capabilities.dart';
 import 'tizen/tizen_plex_playback.dart';
 import 'tizen/tizen_plex_profile.dart';
@@ -1466,6 +1467,10 @@ class PlexClient
       return true;
     }
     queryParams['allParts'] = 1;
+    // An embedded-subtitle extraction puts this selection back, not the old one.
+    if (subtitleStreamID != null && PlatformDetector.isTizen()) {
+      PlexEmbeddedSubtitles.noteStoredSelection(partId, subtitleStreamID);
+    }
     // Use PUT request on /library/parts/{partId}
     return _wrapBoolApiCall(
       () => _http.put('/library/parts/$partId', queryParameters: queryParams),
@@ -3001,7 +3006,7 @@ class PlexClient
   @visibleForTesting
   Future<void> selectSubtitleStreamForBurn({required int? partId, required MediaSubtitleTrack? track}) async {
     final burnTarget = _selectedInternalSubtitleForHls(track);
-    if (burnTarget == null) return;
+    if (burnTarget == null || _tizenServesAsSidecar(burnTarget)) return;
     if (partId == null) {
       throw StateError('Cannot burn subtitle stream ${burnTarget.id}: no part id to select it on');
     }
@@ -3150,14 +3155,10 @@ class PlexClient
     final selectedInternalSubtitle = _selectedInternalSubtitleForHls(selectedSubtitleTrack);
     final isTizen = PlatformDetector.isTizen();
     // Burning re-encodes the video and drops HDR. On the Samsung TV an
-    // embedded text subtitle rides inside the Matroska output instead, where
-    // AVPlay reports it as text for the Flutter overlay; only bitmap
-    // subtitles still get burned.
-    // TODO(tizen-verify): PMS keeping `subtitles=auto` text inside a
-    // progressive Matroska transcode.
-    final burnSubtitle =
-        selectedInternalSubtitle != null &&
-        !(isTizen && CodecUtils.isTextSubtitleCodec(selectedInternalSubtitle.codec));
+    // embedded text subtitle is fetched as a sidecar for the Flutter overlay
+    // instead ([_tizenEmbeddedSubtitleSidecars]), so the transcode carries no
+    // subtitle at all; only bitmap subtitles still get burned.
+    final burnSubtitle = selectedInternalSubtitle != null && !_tizenServesAsSidecar(selectedInternalSubtitle);
     final clientProfileExtra = isTizen
         ? TizenPlexProfile.clientProfileExtra(
             TizenMediaCapabilities.current,
@@ -3222,11 +3223,7 @@ class PlexClient
       // requested stream was absent from the decision entirely. See
       // [selectSubtitleStreamForBurn], which is why the burn targets the
       // caller's track at all.
-      'subtitles': burnSubtitle
-          ? 'burn'
-          : selectedInternalSubtitle != null
-          ? 'auto'
-          : 'none',
+      'subtitles': burnSubtitle ? 'burn' : 'none',
       if (audioStreamId != null) 'audioStreamID': audioStreamId.toString(),
       'Accept-Language': 'en',
       'X-Plex-Session-Identifier': sessionIdentifier,
@@ -3926,7 +3923,10 @@ class PlexClient
             _selectedInternalSubtitleForHls(requestedSubtitleTrack) == null;
         if (!burnUndeliverable && result.outcome == TranscodeDecisionOutcome.transcodeOk && result.startPath != null) {
           final transcodeUrl = '${config.baseUrl}${result.startPath}'.withPlexToken(config.token);
-          final subtitleSidecars = _buildTranscodeSidecarSubtitles(data.mediaInfo);
+          final subtitleSidecars = [
+            ..._buildTranscodeSidecarSubtitles(data.mediaInfo),
+            ..._tizenEmbeddedSubtitleSidecars(data, options.metadata.id),
+          ];
           return PlaybackInitializationResult(
             availableVersions: data.availableVersions,
             videoUrl: transcodeUrl,
@@ -3950,7 +3950,10 @@ class PlexClient
         availableVersions: data.availableVersions,
         videoUrl: _trackStreamUrl(data.videoUrl, options),
         mediaInfo: data.mediaInfo,
-        subtitleSidecars: _buildExternalSubtitles(data.mediaInfo),
+        subtitleSidecars: [
+          ..._buildExternalSubtitles(data.mediaInfo),
+          if (!isTrack) ..._tizenEmbeddedSubtitleSidecars(data, options.metadata.id),
+        ],
         isOffline: false,
         activeAudioStreamId: directAudioStreamId,
         playMethod: 'DirectPlay',
@@ -4034,7 +4037,10 @@ class PlexClient
       availableVersions: data.availableVersions,
       videoUrl: _trackStreamUrl(data.videoUrl, options),
       mediaInfo: data.mediaInfo,
-      subtitleSidecars: _buildExternalSubtitles(data.mediaInfo),
+      subtitleSidecars: [
+        ..._buildExternalSubtitles(data.mediaInfo),
+        if (options.metadata.kind != MediaKind.track) ..._tizenEmbeddedSubtitleSidecars(data, options.metadata.id),
+      ],
       isOffline: false,
       isTranscoding: false,
       fallbackReason: fallbackReason,
@@ -4122,6 +4128,11 @@ class PlexClient
     return CodecUtils.isTranscodableSubtitleCodec(track.codec) ? track : null;
   }
 
+  /// Samsung TV: an embedded text stream reaches the Flutter overlay as a
+  /// sidecar ([_tizenEmbeddedSubtitleSidecars]); it is never burned.
+  bool _tizenServesAsSidecar(MediaSubtitleTrack track) =>
+      PlatformDetector.isTizen() && CodecUtils.isTextSubtitleCodec(track.codec);
+
   /// Whether [track] is a row a transcode would have to burn, whatever its codec.
   ///
   /// [_selectedInternalSubtitleForHls] answers the narrower question of what can
@@ -4201,6 +4212,45 @@ class PlexClient
   @visibleForTesting
   List<PlaybackSubtitleSidecar> buildTranscodeSidecarSubtitlesForTesting(MediaSourceInfo? mediaInfo) {
     return _buildTranscodeSidecarSubtitles(mediaInfo);
+  }
+
+  /// Samsung TV only (empty elsewhere): every embedded text subtitle as a
+  /// sidecar the Flutter overlay fetches, extracted by the server
+  /// ([PlexEmbeddedSubtitles]). AVPlay's own text subtitles stall the player
+  /// on seek, so the TV never shows one natively, on a direct play or a
+  /// transcode (which then carries `subtitles=none`). Preloaded: the player
+  /// only lists them, and the overlay fetches the selected one.
+  List<PlaybackSubtitleSidecar> _tizenEmbeddedSubtitleSidecars(PlexVideoPlaybackData data, String ratingKey) {
+    if (!PlatformDetector.isTizen()) return const [];
+    final info = data.mediaInfo;
+    final partId = info?.partId;
+    if (info == null || partId == null) return const [];
+    // Extracting selects the stream on the part; the extraction puts this back.
+    var selectedId = 0;
+    for (final sub in info.subtitleTracks) {
+      if (sub.selected) selectedId = sub.id;
+    }
+    return [
+      for (final sub in info.subtitleTracks)
+        if (!sub.isExternal && CodecUtils.isTextSubtitleCodec(sub.codec))
+          PlaybackSubtitleSidecar(
+            sourceStreamId: sub.id,
+            preload: true,
+            track: _subtitleTrackFromMediaTrack(
+              sub,
+              PlexEmbeddedSubtitles.buildUrl(
+                baseUrl: config.baseUrl,
+                ratingKey: ratingKey,
+                mediaIndex: data.selectedMediaIndex,
+                partIndex: data.selectedPartIndex,
+                partId: partId,
+                streamId: sub.id,
+                restoreStreamId: selectedId,
+                clientParams: _transcodeClientParams(),
+              ),
+            ),
+          ),
+    ];
   }
 
   List<PlaybackSubtitleSidecar> _buildExternalSubtitles(MediaSourceInfo? mediaInfo) {
@@ -5210,16 +5260,54 @@ class PlexClient
           throw StateError('Part ${index + 1} of the Plex download source is unavailable');
         }
         additionalParts.add(
-          DownloadPartResolution(url: partUrl, externalSubtitles: _downloadSubtitleSpecs(partData.mediaInfo)),
+          DownloadPartResolution(
+            url: partUrl,
+            externalSubtitles: [
+              ..._downloadSubtitleSpecs(partData.mediaInfo),
+              ..._tizenEmbeddedDownloadSubtitleSpecs(partData, item.id),
+            ],
+          ),
         );
       }
     }
     return DownloadResolution(
       videoUrl: playbackData.videoUrl,
       mediaSourceId: mediaInfo?.mediaSourceId,
-      externalSubtitles: _downloadSubtitleSpecs(mediaInfo),
+      externalSubtitles: [
+        ..._downloadSubtitleSpecs(mediaInfo),
+        ..._tizenEmbeddedDownloadSubtitleSpecs(playbackData, item.id),
+      ],
       additionalParts: additionalParts,
     );
+  }
+
+  /// Samsung TV only (empty elsewhere): every embedded text subtitle of the
+  /// part, extracted by the server as WebVTT ([PlexEmbeddedSubtitles]) and
+  /// stored as a sidecar, because the TV's player shows no embedded subtitle
+  /// of the downloaded file either. Bitmap (PGS, VobSub) streams stay in the
+  /// file only: PMS converts them to no text format, so the copy has none.
+  List<DownloadSubtitleSpec> _tizenEmbeddedDownloadSubtitleSpecs(PlexVideoPlaybackData data, String ratingKey) {
+    final sidecars = _tizenEmbeddedSubtitleSidecars(data, ratingKey);
+    if (sidecars.isEmpty) return const [];
+    final tracks = {for (final sub in data.mediaInfo!.subtitleTracks) sub.id: sub};
+    final skipped = tracks.values.where((sub) => !sub.isExternal && !CodecUtils.isTextSubtitleCodec(sub.codec));
+    if (skipped.isNotEmpty) {
+      appLogger.i('Download: ${skipped.length} embedded bitmap subtitle(s) stay unavailable offline on this TV');
+    }
+    return [
+      for (final sidecar in sidecars)
+        if ((tracks[sidecar.sourceStreamId], sidecar.track.uri) case (final sub?, final url?))
+          DownloadSubtitleSpec(
+            id: sub.id,
+            url: url,
+            codec: 'webvtt',
+            language: sub.language,
+            languageCode: sub.languageCode,
+            forced: sub.forced,
+            displayTitle: sub.displayTitle,
+            embedded: true,
+          ),
+    ];
   }
 
   List<DownloadSubtitleSpec> _downloadSubtitleSpecs(MediaSourceInfo? mediaInfo) {

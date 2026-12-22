@@ -52,8 +52,10 @@ class AvplayBridge {
   final StreamController<String?> _subtitleText = StreamController<String?>.broadcast();
   final StreamController<bool> _subtitleVisibility = StreamController<bool>.broadcast();
 
-  /// Text of the native text-subtitle cue on screen, null when none is. Only
-  /// fed while a native (embedded) subtitle track is selected and visible.
+  /// Text of a native text-subtitle cue. Never fed: AVPlay's subtitle
+  /// callback stalls the player for good on the next seek, so no native text
+  /// track is offered and embedded text subtitles reach the Flutter overlay
+  /// as sidecar files the server extracts. Only cleared (null).
   Stream<String?> get subtitleText => _subtitleText.stream;
 
   /// `sub-visibility` as last set; external subtitles drawn by the Flutter
@@ -78,6 +80,18 @@ class AvplayBridge {
   StreamSubscription<avplay.VideoEvent>? _eventSubscription;
   Timer? _positionTimer;
   bool _polling = false;
+
+  // Native seeks still waiting for AVPlay's `seekCompleted`. While one is in
+  // flight AVPlay reports the position from before the seek, so polled ticks
+  // would pull the timeline back; the target is reported instead, as mpv does.
+  int _seeksInFlight = 0;
+  int _seeksInFlightGeneration = 0;
+
+  bool get _seekInFlight => _seeksInFlight > 0 && _seeksInFlightGeneration == _generation;
+
+  // Bumped whenever a seek starts or lands, so a poll that began before it
+  // cannot publish the position it read from the other side of it.
+  int _seekEpoch = 0;
   bool _sessionActive = false;
   bool _loaded = false;
   bool _ended = false;
@@ -102,7 +116,6 @@ class AvplayBridge {
   // Track state of the current file.
   List<Map<Object?, Object?>> _videoTracks = const [];
   List<Map<Object?, Object?>> _audioTracks = const [];
-  List<Map<Object?, Object?>> _textTracks = const [];
   String? _aid;
   String _sid = 'no';
 
@@ -119,7 +132,6 @@ class AvplayBridge {
   // Frame size of the current file, once the player reports it.
   ({int width, int height})? _videoSize;
   bool _sourceCropped = false;
-  Timer? _subtitleClearTimer;
 
   // ---------------------------------------------------------------------------
   // Channel plumbing
@@ -278,7 +290,8 @@ class AvplayBridge {
     final isHttp = uri.startsWith('http://') || uri.startsWith('https://');
     final source = avplay.DataSource(
       sourceType: isHttp ? avplay.DataSourceType.network : avplay.DataSourceType.file,
-      uri: playerUri,
+      // A downloaded copy plays from its bare path, untouched by the URL fitting.
+      uri: isHttp ? playerUri : avplayLocalFilePath(uri) ?? playerUri,
       formatHint: _formatHint(uri),
       playerOptions: {'startPosition': ?startMs},
       streamingProperty: isHttp
@@ -342,10 +355,10 @@ class AvplayBridge {
     _firstFrameReported = false;
     _playing = null;
     _pendingSeekMs = null;
+    _seeksInFlight = 0;
     _lastPositionMs = null;
     _videoTracks = const [];
     _audioTracks = const [];
-    _textTracks = const [];
     _videoSize = null;
     _aid = null;
     _sid = 'no';
@@ -398,7 +411,6 @@ class AvplayBridge {
     _disposed = true;
     _generation++;
     await _teardownFile(endReason: 'stop');
-    _subtitleClearTimer?.cancel();
     await _subtitleText.close();
     await _subtitleVisibility.close();
     await _events.close();
@@ -454,8 +466,8 @@ class AvplayBridge {
       case avplay.VideoEventType.isPlayingStateUpdate:
         final playing = event.isPlaying;
         if (playing != null && _loaded) _setPlaying(playing);
+      // Never registered for: the bridge keeps AVPlay's subtitles silent.
       case avplay.VideoEventType.subtitleUpdate:
-        _onSubtitle(event.subtitlesInfo);
       case avplay.VideoEventType.bufferingUpdate:
       case avplay.VideoEventType.adFromDash:
       case avplay.VideoEventType.manifestInfoUpdated:
@@ -505,15 +517,10 @@ class AvplayBridge {
     _updateVideoSize(event);
     await _guard(_applyVideoRect);
     if (generation != _generation) return;
-    if (restart) {
-      await _restoreNativeSubtitle(generation, playerId);
-      if (generation != _generation) return;
-    } else {
-      _emitEvent('file-loaded');
-    }
+    if (!restart) _emitEvent('file-loaded');
 
-    // Native subtitles stay off until Plezy selects a track.
-    await _applySubtitleSilence(playerId);
+    // Native subtitles stay off for good (see [subtitleText]).
+    await _guard(() => _api.setSilentSubtitle(playerId, true));
     if (generation != _generation) return;
     final pendingSeek = _pendingSeekMs;
     _pendingSeekMs = null;
@@ -590,11 +597,12 @@ class AvplayBridge {
 
   Future<void> _pollPosition(int generation, {bool force = false}) async {
     final playerId = _playerId;
-    if (playerId == null || (!_loaded && !force) || _polling || _ended) return;
+    if (playerId == null || (!_loaded && !force) || _polling || _ended || _seekInFlight) return;
     _polling = true;
+    final seekEpoch = _seekEpoch;
     try {
       final position = await _api.position(playerId);
-      if (generation != _generation) return;
+      if (generation != _generation || seekEpoch != _seekEpoch || _seekInFlight) return;
       final nativeMs = position.inMilliseconds;
       if (_streamOffsetUnverified) {
         _streamOffsetUnverified = false;
@@ -654,6 +662,18 @@ class AvplayBridge {
       return;
     }
     final generation = _generation;
+    if (_seeksInFlightGeneration != generation) {
+      // Seeks of an earlier generation never come back to count themselves out.
+      _seeksInFlightGeneration = generation;
+      _seeksInFlight = 0;
+    }
+    _seeksInFlight++;
+    _seekEpoch++;
+    // Report the target at once, like mpv: AVPlay keeps answering with the
+    // pre-seek position until the seek lands.
+    final targetMs = positionMs + _streamOffsetMs;
+    _lastPositionMs = targetMs;
+    _emitProperty('time-pos', targetMs / 1000.0);
     try {
       await _api
           .seekTo(playerId, Duration(milliseconds: positionMs))
@@ -663,6 +683,11 @@ class AvplayBridge {
           );
     } catch (e) {
       throw PlatformException(code: 'COMMAND_FAILED', message: _describeError(e));
+    } finally {
+      if (generation == _generation) {
+        _seeksInFlight--;
+        _seekEpoch++;
+      }
     }
     if (generation != _generation) return;
     _ended = false;
@@ -757,14 +782,12 @@ class AvplayBridge {
       final results = await Future.wait([
         _api.tracks(playerId, 'video'),
         _api.tracks(playerId, 'audio'),
-        _api.tracks(playerId, 'text'),
         _api.activeTracks(playerId),
       ]);
       if (generation != _generation) return;
       _videoTracks = results[0];
       _audioTracks = results[1];
-      _textTracks = results[2];
-      active = results[3];
+      active = results[2];
     } catch (e) {
       appLogger.w('[AVPlay] track query failed: ${_describeError(e)}');
     }
@@ -803,14 +826,8 @@ class AvplayBridge {
           'demux-samplerate': t['sampleRate'],
           'selected': t['trackId']?.toString() == _aid,
         },
-      for (final t in _textTracks)
-        {
-          'type': 'sub',
-          'id': t['trackId']?.toString(),
-          'lang': _language(t['language']),
-          'codec': _subtitleCodec(t),
-          'selected': t['trackId']?.toString() == _sid,
-        },
+      // Embedded subtitle tracks are not listed: AVPlay's text callback stalls
+      // the player on the next seek. The server's sidecars below stand in.
       for (final (index, s) in _externalSubtitles.indexed)
         {
           'type': 'sub',
@@ -849,12 +866,6 @@ class AvplayBridge {
     return s == null || s.isEmpty || s == 'und' ? null : s;
   }
 
-  static String? _subtitleCodec(Map<Object?, Object?> track) {
-    final format = track['subtitleFormat']?.toString().trim();
-    if (format != null && format.isNotEmpty) return format.toLowerCase();
-    return avplayCodecFromMime(track['mimetype']?.toString());
-  }
-
   Future<void> _selectAudioTrack(String? trackId) async {
     final playerId = _playerId;
     final id = int.tryParse(trackId ?? '');
@@ -871,83 +882,26 @@ class AvplayBridge {
     _emitTrackList();
   }
 
+  /// Only an external sidecar (drawn by the Flutter overlay) or off: AVPlay
+  /// itself never shows a subtitle (see [subtitleText]).
   Future<void> _selectSubtitleTrack(String trackId) async {
-    final playerId = _playerId;
-    if (playerId == null || !_loaded) return;
-    final generation = _generation;
-    final nativeId = _textTracks.any((t) => t['trackId']?.toString() == trackId) ? int.tryParse(trackId) : null;
-    if (nativeId != null) {
-      bool selected = false;
-      try {
-        selected = await _api.selectTrack(playerId, 'text', nativeId);
-      } catch (e) {
-        appLogger.w('[AVPlay] subtitle track $nativeId not selected: ${_describeError(e)}');
-      }
-      if (!selected || generation != _generation) return;
-    } else if (trackId != 'no' && !trackId.startsWith('external-')) {
+    if (_playerId == null || !_loaded) return;
+    if (trackId != 'no' && !trackId.startsWith('external-')) {
+      appLogger.d('[AVPlay] subtitle track $trackId is not an external sidecar; ignored');
       return;
     }
     _sid = trackId;
     _clearSubtitle();
-    await _applySubtitleSilence(playerId);
-    if (generation != _generation) return;
     _emitTrackList();
-  }
-
-  /// After a transcode restart: select the native subtitle track again on the
-  /// new player, or fall back to none when the new stream lacks it.
-  Future<void> _restoreNativeSubtitle(int generation, int playerId) async {
-    final id = int.tryParse(_sid);
-    if (id == null) return;
-    if (!_textTracks.any((t) => t['trackId']?.toString() == _sid)) {
-      _sid = 'no';
-      _emitTrackList();
-      return;
-    }
-    try {
-      await _api.selectTrack(playerId, 'text', id);
-    } catch (e) {
-      appLogger.w('[AVPlay] subtitle track $id not restored: ${_describeError(e)}');
-    }
-  }
-
-  bool get _nativeSubtitleShown =>
-      _subtitlesVisible && _sid != 'no' && _textTracks.any((t) => t['trackId']?.toString() == _sid);
-
-  Future<void> _applySubtitleSilence(int playerId) async {
-    await _guard(() => _api.setSilentSubtitle(playerId, !_nativeSubtitleShown));
   }
 
   Future<void> _setSubtitlesVisible(bool visible) async {
     if (visible != _subtitlesVisible && !_subtitleVisibility.isClosed) _subtitleVisibility.add(visible);
     _subtitlesVisible = visible;
     if (!visible) _clearSubtitle();
-    final playerId = _playerId;
-    if (playerId != null && _loaded) await _applySubtitleSilence(playerId);
-  }
-
-  void _onSubtitle(avplay.SubtitlesInfo? info) {
-    if (info == null || !_nativeSubtitleShown) return;
-    final texts = info.textsInfo ?? const [];
-    final lines = [
-      for (final line in texts)
-        if (line is Map && line['text'] is String && (line['text'] as String).isNotEmpty) line['text'] as String,
-    ];
-    if (lines.isEmpty) {
-      if (info.pictureInfo != null && info.pictureInfo!.isNotEmpty) _logUnsupportedOnce('picture subtitles');
-      return;
-    }
-    _subtitleClearTimer?.cancel();
-    if (!_subtitleText.isClosed) _subtitleText.add(lines.join('\n'));
-    final durationMs = info.textDuration ?? 0;
-    if (durationMs > 0) {
-      _subtitleClearTimer = Timer(Duration(milliseconds: durationMs), _clearSubtitle);
-    }
   }
 
   void _clearSubtitle() {
-    _subtitleClearTimer?.cancel();
-    _subtitleClearTimer = null;
     if (!_subtitleText.isClosed) _subtitleText.add(null);
   }
 
@@ -1056,10 +1010,15 @@ String? avplayCodecFromMime(String? mimetype) {
   if (m.contains('flac')) return 'flac';
   if (m.contains('opus')) return 'opus';
   if (m.contains('vorbis')) return 'vorbis';
+  // Dolby Vision tags first: dvh1/dvhe carry HEVC, dav1 AV1, dva1/dvav AVC.
+  if (m.contains('dvh1') || m.contains('dvhe')) return 'hevc';
+  if (m.contains('dav1')) return 'av1';
+  if (m.contains('dva1') || m.contains('dvav')) return 'h264';
   if (m.contains('h265') || m.contains('hevc') || m.contains('hvc1') || m.contains('hev1')) return 'hevc';
   if (m.contains('h264') || m.contains('avc')) return 'h264';
-  if (m.contains('av1')) return 'av1';
-  if (m.contains('vp9')) return 'vp9';
+  // AVPlay reports the ISO fourCC (`av01`, `vp09`) for some containers.
+  if (m.contains('av1') || m.contains('av01')) return 'av1';
+  if (m.contains('vp9') || m.contains('vp09')) return 'vp9';
   if (m.contains('subrip') || m.contains('srt')) return 'subrip';
   if (m.contains('ass') || m.contains('ssa')) return 'ass';
   if (m.contains('vtt')) return 'webvtt';

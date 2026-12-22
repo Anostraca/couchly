@@ -6,6 +6,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/services.dart';
 
 import '../../focus/dpad_navigator.dart';
+import '../../focus/tizen_held_key_burst.dart';
 import '../../media/media_item.dart';
 import '../../media/stepped_seek.dart';
 import '../../mpv/mpv.dart';
@@ -195,6 +196,20 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   late final DebouncedSeekAccumulator _timelineSeek;
   static const _keyRepeatThumbnailTimeout = Duration(milliseconds: 400);
 
+  /// Tizen shows the preview on every timeline step (see
+  /// [_handleTimelineKeyEvent]), so it lingers long enough to bridge the gap
+  /// between remote presses instead of flickering off between them.
+  static const _tizenStepThumbnailTimeout = Duration(milliseconds: 1200);
+
+  /// Tizen: a held arrow arrives as down/up pairs, reassembled into one hold.
+  late final TizenHeldKeyBurst _tizenTimelineBurst = TizenHeldKeyBurst(onBurstEnd: _endTizenTimelineBurst);
+
+  void _endTizenTimelineBurst() {
+    _timelineSeek.flush();
+    _seekDirection = null;
+    _seekRepeatCount = 0;
+  }
+
   bool _contentStripVisible = false;
   final GlobalKey<ContentStripState> _contentStripKey = GlobalKey<ContentStripState>();
 
@@ -278,6 +293,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   void dispose() {
     widget.chromeController?.removeListener(_onChromeControllerChanged);
     _keyRepeatThumbnailTimer?.cancel();
+    _tizenTimelineBurst.cancel();
     _timelineSeek.dispose();
     _prevItemFocusNode.dispose();
     _prevChapterFocusNode.dispose();
@@ -495,6 +511,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   }
 
   void _resetSeekState() {
+    _tizenTimelineBurst.cancel();
     _seekDirection = null;
     _seekRepeatCount = 0;
     _keyRepeatThumbnailTimer?.cancel();
@@ -511,7 +528,8 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
       setState(() => _showKeyRepeatThumbnail = true);
     }
     _keyRepeatThumbnailTimer?.cancel();
-    _keyRepeatThumbnailTimer = Timer(_keyRepeatThumbnailTimeout, () {
+    final timeout = PlatformDetector.isTizen() ? _tizenStepThumbnailTimeout : _keyRepeatThumbnailTimeout;
+    _keyRepeatThumbnailTimer = Timer(timeout, () {
       if (!mounted) return;
       setState(() => _showKeyRepeatThumbnail = false);
     });
@@ -525,8 +543,14 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
     // seek (a no-op when nothing is pending) and reset progressive seek state.
     if (event is KeyUpEvent) {
       if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.arrowRight) {
-        _timelineSeek.flush();
-        _resetSeekState();
+        if (PlatformDetector.isTizen()) {
+          // The Samsung remote releases between steps even while held: commit
+          // only once the hold is over. The preview's own timer hides it.
+          _tizenTimelineBurst.release();
+        } else {
+          _timelineSeek.flush();
+          _resetSeekState();
+        }
         return KeyEventResult.handled;
       }
       return KeyEventResult.ignored;
@@ -560,18 +584,21 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
       // Ignore seeking if user cannot control
       if (!_canControl) return KeyEventResult.handled;
 
+      final isTizen = PlatformDetector.isTizen();
+      // Tizen never sends KeyRepeatEvent; a press continuing the hold counts.
+      final isRepeat = event is KeyRepeatEvent || (isTizen && _tizenTimelineBurst.press(key));
+
       // Track direction change - reset if direction changes
       if (_seekDirection != key) {
         _seekDirection = key;
         _seekRepeatCount = 0;
       }
-      if (event is KeyRepeatEvent) {
-        _seekRepeatCount++;
-        _triggerKeyRepeatThumbnail();
-      }
+      if (isRepeat) _seekRepeatCount++;
+      // On the TV every step previews where it lands, single presses included.
+      if (isRepeat || isTizen) _triggerKeyRepeatThumbnail();
 
       final isForward = key == LogicalKeyboardKey.arrowRight;
-      final effectiveMultiplier = event is KeyRepeatEvent ? steppedSeekMultiplier(_seekRepeatCount) : 1.0;
+      final effectiveMultiplier = isRepeat ? steppedSeekMultiplier(_seekRepeatCount) : 1.0;
 
       // Live TV: relative epoch-based seeking via the parent accumulator, which
       // coalesces a rapid/held burst into one transcode re-open (#1253). The

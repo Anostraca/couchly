@@ -126,9 +126,10 @@ void main() {
     expect(audio.first.sampleRate, 48000);
     expect(player.state.track.audio?.id, '1');
 
+    // The embedded text track AVPlay reports (id 3) is not offered: its native
+    // display stalls the player on seek. The server's sidecars stand in.
     final subs = player.state.tracks.subtitle;
-    expect(subs.map((t) => t.id), ['3', 'external-0']);
-    expect(subs.first.codec, 'subrip');
+    expect(subs.map((t) => t.id), ['external-0']);
     expect(subs.last.isExternal, isTrue);
     expect(subs.last.uri, 'http://plex/sub.srt');
     expect(subs.last.title, 'Czech');
@@ -139,39 +140,35 @@ void main() {
     expect(await player.getProperty('width'), '3840');
   });
 
-  test('native subtitle selection unsilences AVPlay and surfaces cue text; off silences it', () async {
+  test('an embedded text track is never selected or shown natively: AVPlay stays silent', () async {
     final id = await openAndLoad();
     final texts = <String?>[];
     subscriptions.add(player.tizenSubtitleText.listen(texts.add));
+    expect(api.calls, contains('silent:true'));
 
-    await player.selectSubtitleTrack(player.state.tracks.subtitle.first);
+    // AVPlay's text track 3, as a stale mpv-style id would name it.
+    await player.selectSubtitleTrack(const SubtitleTrack(id: '3', language: 'en', codec: 'subrip'));
     await _settle();
-    expect(api.calls, containsAllInOrder(['select:text:3', 'silent:false']));
-    expect(player.state.track.subtitle?.id, '3');
+    expect(player.state.track.subtitle?.id, 'no');
 
+    // Even a stray callback is ignored, and nothing un-silences AVPlay across
+    // a seek or a visibility toggle (the callback stalls the next seek).
     api.emit(
       id,
       avplay.VideoEvent(
         eventType: avplay.VideoEventType.subtitleUpdate,
         subtitlesInfo: avplay.SubtitlesInfo(2000, [
           {'text': 'Hello', 'attributes': <Object?>[]},
-          {'text': 'world', 'attributes': <Object?>[]},
         ], null),
       ),
     );
-    await _settle();
-    expect(texts.last, 'Hello\nworld');
-
+    await player.seek(const Duration(minutes: 5));
     await player.setProperty('sub-visibility', 'no');
-    await _settle();
-    expect(api.calls.last, 'silent:true');
-    expect(texts.last, isNull);
-
     await player.setProperty('sub-visibility', 'yes');
-    await player.selectSubtitleTrack(SubtitleTrack.off);
     await _settle();
-    expect(player.state.track.subtitle?.id, 'no');
-    expect(api.calls.last, 'silent:true');
+    expect(texts.whereType<String>(), isEmpty);
+    expect(api.calls, isNot(contains('select:text:3')));
+    expect(api.calls, isNot(contains('silent:false')));
   });
 
   test('selecting an external sidecar keeps AVPlay silent and marks it selected', () async {
@@ -184,7 +181,8 @@ void main() {
     await _settle();
     expect(player.state.track.subtitle?.id, 'external-0');
     expect(player.state.track.subtitle?.uri, 'http://plex/s.srt');
-    expect(api.calls.last, 'silent:true');
+    expect(api.calls, contains('silent:true'));
+    expect(api.calls, isNot(contains('silent:false')));
   });
 
   test('audio track selection goes to AVPlay and updates the selection', () async {
@@ -210,6 +208,26 @@ void main() {
     await _settle();
     expect(signals, contains('playback-restart'));
     expect(player.currentPosition, const Duration(minutes: 30));
+  });
+
+  test('the timeline shows the seek target while AVPlay still reports the old position', () async {
+    await openAndLoad();
+    api.nativePosition = const Duration(seconds: 55);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(player.currentPosition, const Duration(seconds: 55));
+    api.seekGate = Completer<void>();
+
+    final seek = player.seek(const Duration(minutes: 2, seconds: 5));
+    await _settle();
+    // AVPlay answers with the pre-seek position until the seek lands; polls
+    // during the flight must not pull the timeline back to it.
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    expect(player.currentPosition, const Duration(minutes: 2, seconds: 5));
+
+    api.seekGate!.complete();
+    await seek;
+    await _settle();
+    expect(player.currentPosition, const Duration(minutes: 2, seconds: 5));
   });
 
   test('a seek before AVPlay is prepared is applied once it is', () async {

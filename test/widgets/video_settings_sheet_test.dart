@@ -22,6 +22,7 @@ import 'package:plezy/services/base_shared_preferences_service.dart';
 import 'package:plezy/services/multi_server_manager.dart';
 import 'package:plezy/services/settings_service.dart';
 import 'package:plezy/services/sleep_timer_service.dart';
+import 'package:plezy/utils/platform_detector.dart';
 import 'package:plezy/widgets/overlay_sheet.dart';
 import 'package:plezy/widgets/video_controls/models/track_controls_state.dart';
 import 'package:plezy/widgets/video_controls/sheets/video_settings_sheet.dart';
@@ -70,6 +71,20 @@ void main() {
     expect(find.text('Audio Channels'), findsOneWidget);
 
     expect(find.text('Audio Passthrough'), findsNothing);
+  });
+
+  testWidgets('hides loudness normalization and the channel limit on Tizen', (tester) async {
+    // AVPlay has no audio filter chain or channel mixer: both rows would be
+    // switches that change nothing on the TV.
+    TvDetectionService.debugSetTizenOverride(true);
+    addTearDown(() => TvDetectionService.debugSetTizenOverride(null));
+    await SettingsService.instance.write(SettingsService.audioNormalization, true);
+    await _pumpSheet(tester, height: 3000);
+
+    // Positive control: the neighbouring row is built.
+    expect(find.text('Auto-Play Next'), findsOneWidget);
+    expect(find.text('Normalize Loudness'), findsNothing);
+    expect(find.text('Audio Channels'), findsNothing);
   });
 
   testWidgets('localizes Off, Normal, and Active video setting values', (tester) async {

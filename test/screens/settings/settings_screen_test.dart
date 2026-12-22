@@ -595,6 +595,22 @@ void main() {
     expect(find.text(t.settings.saveFailed), findsOneWidget);
     expect(find.text(t.settings.importSettingsSuccess), findsNothing);
   });
+
+  for (final tizen in [true, false]) {
+    testWidgets(
+      'crash reporting switch ${tizen ? 'is hidden on Tizen, where Sentry never starts' : 'shows elsewhere'}',
+      (tester) async {
+        TvDetectionService.debugSetTizenOverride(tizen);
+        addTearDown(() => TvDetectionService.debugSetTizenOverride(null));
+        final harness = await _pumpSettingsScreen(tester);
+        addTearDown(() => harness.dispose(tester));
+
+        // Positive control: the neighbouring Advanced row is built.
+        expect(find.text(t.settings.debugLogging), findsOneWidget);
+        expect(find.text(t.settings.crashReporting), tizen ? findsNothing : findsOneWidget);
+      },
+    );
+  }
 }
 
 Finder _navigationTileFor(String title) =>

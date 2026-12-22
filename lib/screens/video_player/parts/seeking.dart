@@ -32,10 +32,14 @@ extension _VideoPlayerSeekingMethods on VideoPlayerScreenState {
     }
     // Finish an already-dispatched seek before issuing a newer target; an old
     // native completion must not land after the user's superseding seek.
+    final request = ++_seekRequestSerial;
     while (_nativeSeekDrain != null) {
       await _nativeSeekDrain!.future;
     }
     if (!_isCurrentPlaybackGeneration(generation, currentPlayer) || !(isCurrent?.call() ?? true)) return;
+    // Tizen: only the newest of the seeks that queued behind a slow native one
+    // is worth making (see [_seekRequestSerial]).
+    if (PlatformDetector.isTizen() && request != _seekRequestSerial) return;
     _nativeSeekDrain = Completer<void>();
     try {
       await currentPlayer.seek(target);

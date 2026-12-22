@@ -77,6 +77,9 @@ if [ "$pubspec_version" != "$manifest_version" ]; then
 fi
 
 defines=(--dart-define=TIZEN_BUILD=true)
+# Supporter perks (themes) are free outside the app stores, as in the Linux and
+# macOS builds: a sideloaded TV app has no store to sell them through.
+defines+=(--dart-define=SUPPORTER_MODE=unlocked)
 if commit="$(git rev-parse HEAD 2>/dev/null)"; then
   defines+=("--dart-define=GIT_COMMIT=$commit")
 fi

@@ -359,15 +359,18 @@ class PlaybackSubtitleResolver {
   }
 
   /// Resolve a server source row to a track already loaded by the player.
-  /// Standalone sidecars match only by their stable URL key (or current source
-  /// identity), while a container sidecar uses normal Plex/native metadata
-  /// matching across the subtitle tracks extracted from that container.
+  /// Standalone sidecars match only by their stable URL key, the sidecar's own
+  /// [sidecarUri] (a stream without a key, such as an embedded one the server
+  /// extracts) or current source identity, while a container sidecar uses
+  /// normal Plex/native metadata matching across the subtitle tracks extracted
+  /// from that container.
   static SubtitleTrack? nativeTrackForSource({
     required MediaSubtitleTrack sourceTrack,
     required List<SubtitleTrack> nativeTracks,
     required List<MediaSubtitleTrack> allSourceTracks,
     required bool isResolvedSidecar,
     required bool isContainerSidecar,
+    String? sidecarUri,
     int? currentSourceStreamId,
     SubtitleTrack? selectedNativeTrack,
   }) {
@@ -375,6 +378,11 @@ class PlaybackSubtitleResolver {
       if (isContainerSidecar) {
         final containerTracks = nativeTracks.where((track) => track.isContainer).toList(growable: false);
         return findMpvTrackForPlexSubtitle(sourceTrack, containerTracks, allPlexTracks: allSourceTracks);
+      }
+      if (sidecarUri != null && sidecarUri.isNotEmpty) {
+        for (final candidate in nativeTracks) {
+          if (candidate.isExternal && candidate.uri == sidecarUri) return candidate;
+        }
       }
       final key = sourceTrack.key;
       if (key != null && key.isNotEmpty) {

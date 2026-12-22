@@ -149,4 +149,30 @@ void main() {
       expect(fitted, startsWith('http://h/start.mkv?X-Plex-Token=t1&'));
     });
   });
+
+  group('avplayLocalFilePath', () {
+    bool none(String _) => false;
+
+    test('network URIs are not local', () {
+      expect(avplayLocalFilePath('http://h/a.mkv', exists: none), isNull);
+      expect(avplayLocalFilePath('HTTPS://h/a.mkv', exists: none), isNull);
+    });
+
+    test('a raw file:// path is stripped as written, even with ? and #', () {
+      const path = '/opt/media/USBDriveA1/Plezy/Movies/What? #1 (2020) [1a2b3c4d].mkv';
+      expect(avplayLocalFilePath('file://$path', exists: (p) => p == path), path);
+      expect(avplayLocalFilePath('file://$path', exists: none), path);
+    });
+
+    test('a percent-encoded file URI is decoded when only that path exists', () {
+      const path = '/opt/usr/apps_rw/data/downloads/Show Name/S01E01 - Pilot.mkv';
+      final uri = Uri.file(path).toString();
+      expect(avplayLocalFilePath(uri, exists: (p) => p == path), path);
+    });
+
+    test('a bare absolute path passes through; anything else is not local', () {
+      expect(avplayLocalFilePath('/data/a.mkv', exists: none), '/data/a.mkv');
+      expect(avplayLocalFilePath('content://x/y', exists: none), isNull);
+    });
+  });
 }

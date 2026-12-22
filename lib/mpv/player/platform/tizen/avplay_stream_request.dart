@@ -6,6 +6,8 @@
 /// identity headers Plezy would send move into the URL instead.
 library;
 
+import 'dart:io';
+
 /// The URL AVPlay should open plus the two headers it can still carry.
 class AvplayStreamRequest {
   const AvplayStreamRequest({required this.uri, this.userAgent, this.cookie, this.droppedHeaders = const []});
@@ -224,4 +226,27 @@ String _decodeKey(String rawKey) {
   } catch (_) {
     return rawKey.toLowerCase();
   }
+}
+
+/// The filesystem path AVPlay's CAPI player should open for a local [uri],
+/// or null for a network URI.
+///
+/// Downloaded copies arrive as `file://` plus the raw path (see
+/// `PlaybackInitializationService`), so the prefix is stripped as written; a
+/// percent-encoded `file:` URI (`Uri.file`) is decoded when the raw path does
+/// not exist but the decoded one does. A plain absolute path passes through.
+/// The player takes the bare path (the plugin opens bundled assets the same
+/// way), and the query helpers above must not touch a path that contains `?`.
+String? avplayLocalFilePath(String uri, {bool Function(String path)? exists}) {
+  final lower = uri.toLowerCase();
+  if (lower.startsWith('http://') || lower.startsWith('https://')) return null;
+  if (!lower.startsWith('file://')) return uri.startsWith('/') ? uri : null;
+  final raw = uri.substring('file://'.length);
+  final fileExists = exists ?? (String path) => File(path).existsSync();
+  if (fileExists(raw)) return raw;
+  try {
+    final decoded = Uri.parse(uri).toFilePath();
+    if (decoded != raw && fileExists(decoded)) return decoded;
+  } catch (_) {}
+  return raw;
 }

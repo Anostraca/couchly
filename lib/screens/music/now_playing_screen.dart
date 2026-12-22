@@ -14,6 +14,7 @@ import '../../focus/focusable_button.dart';
 import '../../focus/focusable_slider.dart';
 import '../../focus/input_mode_tracker.dart';
 import '../../focus/key_event_utils.dart';
+import '../../focus/tizen_held_key_burst.dart';
 import '../../i18n/strings.g.dart';
 import '../../media/ids.dart';
 import '../../media/lyrics.dart';
@@ -1041,6 +1042,15 @@ class _NowPlayingSeekBarState extends State<_NowPlayingSeekBar> {
   int _seekRepeatCount = 0;
   LogicalKeyboardKey? _seekDirection;
   late final DebouncedSeekAccumulator _keySeek;
+  // Tizen: the remote sends a held arrow as down/up pairs; this reassembles
+  // the hold so it accelerates and commits once.
+  late final TizenHeldKeyBurst _tizenKeyBurst = TizenHeldKeyBurst(
+    onBurstEnd: () {
+      _keySeek.flush();
+      _seekRepeatCount = 0;
+      _seekDirection = null;
+    },
+  );
 
   @override
   void initState() {
@@ -1075,11 +1085,13 @@ class _NowPlayingSeekBarState extends State<_NowPlayingSeekBar> {
 
   @override
   void dispose() {
+    _tizenKeyBurst.cancel();
     _keySeek.dispose();
     super.dispose();
   }
 
   void _resetSeekState() {
+    _tizenKeyBurst.cancel();
     _seekRepeatCount = 0;
     _seekDirection = null;
   }
@@ -1088,8 +1100,13 @@ class _NowPlayingSeekBarState extends State<_NowPlayingSeekBar> {
     final key = event.logicalKey;
 
     if (event is KeyUpEvent && (key.isLeftKey || key.isRightKey)) {
-      _keySeek.flush();
-      _resetSeekState();
+      if (PlatformDetector.isTizen()) {
+        // The Samsung remote releases between steps even while held.
+        _tizenKeyBurst.release();
+      } else {
+        _keySeek.flush();
+        _resetSeekState();
+      }
       return KeyEventResult.handled;
     }
 
@@ -1113,12 +1130,14 @@ class _NowPlayingSeekBarState extends State<_NowPlayingSeekBar> {
       final duration = service.duration;
       if (duration == null || duration.inMilliseconds <= 0) return KeyEventResult.handled;
 
+      // Tizen never sends KeyRepeatEvent; a press continuing the hold counts.
+      final isRepeat = event is KeyRepeatEvent || (PlatformDetector.isTizen() && _tizenKeyBurst.press(key));
       if (_seekDirection != key) {
         _seekDirection = key;
         _seekRepeatCount = 0;
       }
-      if (event is KeyRepeatEvent) _seekRepeatCount++;
-      final multiplier = event is KeyRepeatEvent ? steppedSeekMultiplier(_seekRepeatCount) : 1.0;
+      if (isRepeat) _seekRepeatCount++;
+      final multiplier = isRepeat ? steppedSeekMultiplier(_seekRepeatCount) : 1.0;
       final stepMs = (_baseStepMs * multiplier).round();
 
       final step = Duration(milliseconds: stepMs);

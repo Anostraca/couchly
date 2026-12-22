@@ -97,6 +97,7 @@ extension _PlexVideoControlsPlaybackInputMethods on _PlexVideoControlsState {
   /// Commit the pending coalesced seek — the key was released, or the chrome
   /// took over. A no-op when nothing is pending.
   void _flushHiddenDirectionalSeek() {
+    _hiddenSeekBurst.cancel();
     _hiddenSeekForward = null;
     _hiddenSeekRepeatCount = 0;
     _hiddenSeek.flush();

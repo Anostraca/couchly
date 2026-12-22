@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../i18n/strings.g.dart';
 import '../mpv/mpv.dart';
+import '../services/player_sync_offsets.dart';
 import '../services/settings_service.dart';
 import '../services/tizen/tizen_playback_report.dart';
 import '../subtitles/subtitle_cue.dart';
@@ -21,16 +22,22 @@ import '../utils/app_logger.dart';
 /// Sources, in order:
 /// * the selected subtitle track when the player lists it with a `uri` (an
 ///   external sidecar the server hands over: SRT, WebVTT, ASS/SSA, PGS
-///   `.sup`), fetched, parsed and timed against the player's position, and
-///   hidden while the player's `sub-visibility` is `no` (followed through
-///   [PlayerSubtitleVisibilitySource] when the player offers it, polled
-///   otherwise);
+///   `.sup`, or an embedded text stream the server extracts, whose cues show
+///   as they arrive), fetched, parsed and timed against the player's
+///   position, and hidden while the player's `sub-visibility` is `no`
+///   (followed through [PlayerSubtitleVisibilitySource] when the player
+///   offers it, polled otherwise);
 /// * otherwise the text a [PlayerSubtitleTextSource] player reports for its
-///   selected embedded track (AVPlay text callbacks).
+///   selected embedded track (`PlayerTizen` no longer feeds it: AVPlay's text
+///   callback stalls the player on seek).
 ///
 /// Otherwise only the abstract [Player] API is used: `state.track` /
 /// `streams.track` for the selection and `streams.position|playing|rate` for
 /// timing.
+///
+/// The subtitle delay (`sub-delay`, positive = later) comes from
+/// [PlayerSyncOffsets] and shifts every timed cue, text and PGS alike. Styling
+/// follows the mpv-shaped settings with mpv's meaning, see [_TextStyleSpec].
 class TizenSubtitleOverlay extends StatefulWidget {
   final Player player;
   final SubtitleSourceLoader? loader;
@@ -64,6 +71,10 @@ class _TizenSubtitleOverlayState extends State<TizenSubtitleOverlay> {
   SubtitleTimeline _timeline = SubtitleTimeline.empty;
   String? _selectedUri;
   int _loadGeneration = 0;
+  StreamSubscription<SubtitleTimeline>? _load;
+
+  /// The load of [_selectedUri] failed: selecting it again retries.
+  bool _loadFailed = false;
   List<SubtitleCue> _active = const [];
   Timer? _tick;
 
@@ -80,6 +91,12 @@ class _TizenSubtitleOverlayState extends State<TizenSubtitleOverlay> {
   /// `sub-visibility` for external tracks.
   bool _visible = true;
   Timer? _visibilityPoll;
+
+  late final PlayerSyncOffsets _syncOffsets = PlayerSyncOffsets.of(widget.player);
+
+  /// The video frame size, to place subtitles inside the picture; null until
+  /// the player reports it (the whole overlay stands in for the picture).
+  Size? _videoSize;
 
   @override
   void initState() {
@@ -100,7 +117,11 @@ class _TizenSubtitleOverlayState extends State<TizenSubtitleOverlay> {
         }),
       )
       ..add(player.streams.rate.listen(_clock.setRate))
-      ..add(player.streams.track.listen((selection) => _onSelection(selection.subtitle)));
+      ..add(player.streams.track.listen((selection) => _onSelection(selection.subtitle)))
+      ..add(player.streams.fileLoaded.listen((_) => _refreshVideoSize()))
+      ..add(player.streams.playbackRestart.listen((_) => _refreshVideoSize()));
+    _syncOffsets.addListener(_evaluate);
+    unawaited(_refreshVideoSize());
     if (player is PlayerSubtitleTextSource) {
       _subscriptions.add((player as PlayerSubtitleTextSource).tizenSubtitleText.listen(_onNativeText));
     }
@@ -121,10 +142,12 @@ class _TizenSubtitleOverlayState extends State<TizenSubtitleOverlay> {
     for (final s in _subscriptions) {
       unawaited(s.cancel());
     }
+    _cancelLoad();
     _tick?.cancel();
     _warningTimer?.cancel();
     _visibilityPoll?.cancel();
     TizenPlaybackReport.instance.current.removeListener(_onReport);
+    _syncOffsets.removeListener(_evaluate);
     _disposeImages(_images);
     super.dispose();
   }
@@ -168,6 +191,18 @@ class _TizenSubtitleOverlayState extends State<TizenSubtitleOverlay> {
     }
   }
 
+  Future<void> _refreshVideoSize() async {
+    Size? size;
+    try {
+      final width = double.tryParse(await widget.player.getProperty('dwidth') ?? '');
+      final height = double.tryParse(await widget.player.getProperty('dheight') ?? '');
+      if (width != null && height != null && width > 0 && height > 0) size = Size(width, height);
+    } catch (_) {
+      // Unknown size: subtitles keep the whole overlay as their frame.
+    }
+    if (size != null && size != _videoSize) setStateIfMounted(() => _videoSize = size);
+  }
+
   void _onReport() {
     final summary = TizenPlaybackReport.instance.current.value;
     if (summary == null || !summary.burnsSubtitles || TizenSubtitleOverlay._burnInWarned) return;
@@ -194,32 +229,54 @@ class _TizenSubtitleOverlayState extends State<TizenSubtitleOverlay> {
       _visibilityPoll?.cancel();
       _visible = true;
       _loadGeneration++;
+      _cancelLoad();
       _timeline = SubtitleTimeline.empty;
       _evaluate();
       return;
     }
-    if (uri == _selectedUri) return;
+    if (uri == _selectedUri && !_loadFailed) return;
     _selectedUri = uri;
+    _loadFailed = false;
     _startVisibilityPoll();
     final generation = ++_loadGeneration;
     _timeline = SubtitleTimeline.empty;
     _evaluate();
-    _loader
-        .load(uri, codec: track.codec)
-        .then((timeline) {
-          if (!mounted || generation != _loadGeneration) return;
-          _timeline = timeline;
-          _evaluate();
-        })
-        .catchError((Object e) {
-          appLogger.w('Subtitle overlay: failed to load ${track.codec ?? 'subtitle'}', error: e);
-        });
+    // Cancelling the previous load stops a server extraction still running.
+    _cancelLoad();
+    _load = _loader
+        .watch(uri, codec: track.codec)
+        .listen(
+          (timeline) {
+            if (!mounted || generation != _loadGeneration) return;
+            _timeline = timeline;
+            _evaluate();
+          },
+          onError: (Object e) {
+            if (generation == _loadGeneration) _loadFailed = true;
+            appLogger.w('Subtitle overlay: failed to load ${track.codec ?? 'subtitle'}', error: e);
+          },
+        );
+  }
+
+  /// Stops the running load. Whatever its teardown throws is no one's
+  /// business any more.
+  void _cancelLoad() {
+    final cancelled = _load?.cancel();
+    _load = null;
+    if (cancelled == null) return;
+    unawaited(
+      cancelled.catchError((Object e) {
+        appLogger.d('Subtitle overlay: cancelled load ended with an error', error: e);
+      }),
+    );
   }
 
   void _evaluate() {
     if (!mounted) return;
     _tick?.cancel();
-    final position = _clock.position;
+    // A positive delay shows each cue later: look the timeline up that much
+    // earlier. Waits below stay in timeline time, so they need no shift.
+    final position = _clock.position - Duration(milliseconds: _syncOffsets.subtitleMs);
     final active = _timeline.activeAt(position);
     if (!listEquals(active, _active)) {
       setState(() => _active = active);
@@ -296,11 +353,12 @@ class _TizenSubtitleOverlayState extends State<TizenSubtitleOverlay> {
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
           final style = _TextStyleSpec.fromSettings(size.height);
+          final picture = _pictureRect(size, _videoSize);
           return Stack(
             fit: StackFit.expand,
             children: [
               if (showBitmaps) CustomPaint(painter: _BitmapCuePainter(_bitmapCue!, _images)),
-              ..._buildTextCues(textCues, size, style),
+              ..._buildTextCues(textCues, size, picture, style),
               if (_showBurnInWarning)
                 Align(
                   alignment: Alignment.topCenter,
@@ -328,45 +386,70 @@ class _TizenSubtitleOverlayState extends State<TizenSubtitleOverlay> {
     );
   }
 
-  List<Widget> _buildTextCues(List<TextSubtitleCue> cues, Size size, _TextStyleSpec style) {
+  /// Where the picture sits in an overlay of [size] (contain fit), or the
+  /// whole overlay while the frame size is unknown.
+  static Rect _pictureRect(Size size, Size? video) {
+    final full = Offset.zero & size;
+    if (video == null || size.isEmpty) return full;
+    final scale = (size.width / video.width) < (size.height / video.height)
+        ? size.width / video.width
+        : size.height / video.height;
+    return Rect.fromCenter(center: full.center, width: video.width * scale, height: video.height * scale);
+  }
+
+  List<Widget> _buildTextCues(List<TextSubtitleCue> cues, Size size, Rect picture, _TextStyleSpec style) {
+    final screen = Offset.zero & size;
     final widgets = <Widget>[];
-    final byAlignment = <int, List<TextSubtitleCue>>{};
-    for (final cue in cues) {
+    final groups = <({int alignment, bool inPicture, bool followsPosition}), List<TextSubtitleCue>>{};
+    for (final original in cues) {
+      final cue = style.prepare(original);
       final pos = cue.position;
       if (pos != null) {
+        // `\pos` is in script coordinates, which map onto the picture.
         final column = (cue.alignment - 1) % 3;
         final row = (cue.alignment - 1) ~/ 3;
         widgets.add(
           Positioned(
-            left: pos.x * size.width,
-            top: pos.y * size.height,
+            left: picture.left + pos.x * picture.width,
+            top: picture.top + pos.y * picture.height,
             child: FractionalTranslation(
               translation: Offset(-column / 2, row == 0 ? -1 : (row == 1 ? -0.5 : 0)),
-              child: _cueText(cue, style, size),
+              child: _cueText(cue, style, picture.width),
             ),
           ),
         );
       } else {
-        byAlignment.putIfAbsent(cue.alignment, () => []).add(cue);
+        final key = (
+          alignment: cue.alignment,
+          inPicture: style.placesInPicture(cue),
+          followsPosition: style.followsPosition(cue),
+        );
+        groups.putIfAbsent(key, () => []).add(cue);
       }
     }
-    for (final entry in byAlignment.entries) {
-      final column = (entry.key - 1) % 3;
-      final row = (entry.key - 1) ~/ 3;
-      final alignment = Alignment(column - 1.0, 1.0 - row.toDouble());
+    for (final MapEntry(:key, :value) in groups.entries) {
+      final frame = key.inPicture ? picture : screen;
+      final column = (key.alignment - 1) % 3;
+      final row = (key.alignment - 1) ~/ 3;
+      // sub-pos moves bottom subtitles: 100 bottom, 0 top, above 100 lower
+      // (and possibly cut off, as in mpv).
+      final y = row == 0 && key.followsPosition ? style.position / 50 - 1 : 1.0 - row;
       widgets.add(
-        Align(
-          alignment: alignment,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: size.width * 0.05, vertical: size.height * 0.05),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: switch (column) {
-                0 => CrossAxisAlignment.start,
-                2 => CrossAxisAlignment.end,
-                _ => CrossAxisAlignment.center,
-              },
-              children: [for (final cue in entry.value) _cueText(cue, style, size)],
+        Positioned.fromRect(
+          rect: frame,
+          child: Align(
+            alignment: Alignment(column - 1.0, y),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: frame.width * 0.05, vertical: frame.height * 0.05),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: switch (column) {
+                  0 => CrossAxisAlignment.start,
+                  2 => CrossAxisAlignment.end,
+                  _ => CrossAxisAlignment.center,
+                },
+                children: [for (final cue in value) _cueText(cue, style, frame.width)],
+              ),
             ),
           ),
         ),
@@ -375,32 +458,46 @@ class _TizenSubtitleOverlayState extends State<TizenSubtitleOverlay> {
     return widgets;
   }
 
-  Widget _cueText(TextSubtitleCue cue, _TextStyleSpec style, Size size) {
+  Widget _cueText(TextSubtitleCue cue, _TextStyleSpec style, double frameWidth) {
     final column = (cue.alignment - 1) % 3;
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: size.width * 0.9),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            for (final span in cue.spans)
-              TextSpan(
-                text: span.text,
-                style: TextStyle(
-                  fontWeight: span.bold || style.bold ? FontWeight.bold : FontWeight.normal,
-                  fontStyle: span.italic ? FontStyle.italic : FontStyle.normal,
-                  decoration: span.underline ? TextDecoration.underline : TextDecoration.none,
-                  color: span.color == null ? style.color : Color(span.color!),
-                ),
+    final userStyled = style.userStyled(cue);
+    final forced = cue.fromAss && style.assOverride == SubAssOverride.force;
+    Widget text = Text.rich(
+      TextSpan(
+        children: [
+          for (final span in cue.spans)
+            TextSpan(
+              text: span.text,
+              style: TextStyle(
+                fontWeight: span.bold || (userStyled && style.bold) ? FontWeight.bold : FontWeight.normal,
+                fontStyle: span.italic || (userStyled && style.italic) ? FontStyle.italic : FontStyle.normal,
+                decoration: span.underline ? TextDecoration.underline : TextDecoration.none,
+                color: forced || span.color == null ? style.color : Color(span.color!),
               ),
-          ],
-        ),
-        textAlign: switch (column) {
-          0 => TextAlign.left,
-          2 => TextAlign.right,
-          _ => TextAlign.center,
-        },
-        style: TextStyle(fontSize: style.fontSize, height: 1.2, color: style.color, shadows: style.outline),
+            ),
+        ],
       ),
+      textAlign: switch (column) {
+        0 => TextAlign.left,
+        2 => TextAlign.right,
+        _ => TextAlign.center,
+      },
+      style: TextStyle(fontSize: style.fontSize, height: 1.2, color: style.color, shadows: style.outline),
+    );
+    final background = style.background;
+    if (background != null && userStyled) {
+      // mpv's background-box: one box behind the whole event.
+      text = DecoratedBox(
+        decoration: BoxDecoration(color: background),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: style.fontSize * 0.25),
+          child: text,
+        ),
+      );
+    }
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: frameWidth * 0.9),
+      child: text,
     );
   }
 }
@@ -441,22 +538,77 @@ class _BitmapCuePainter extends CustomPainter {
 
 /// The user's subtitle styling (the mpv-shaped settings), scaled to the
 /// overlay: mpv sizes are in scaled pixels of a 720-line frame.
+///
+/// The settings keep mpv's meaning:
+/// * text subtitles (SRT, WebVTT, ASS under `strip`) take every option:
+///   `sub-font-size`, `sub-color`, `sub-bold`/`sub-italic` (a base inline
+///   markup adds to), `sub-border-*`, `sub-back-color` (background box),
+///   `sub-pos` and `sub-use-margins` (off: placed inside the picture rather
+///   than in the black bars);
+/// * ASS follows `sub-ass-override`: `no` renders the script's styling and
+///   placement; `yes` and `scale` also let `sub-pos` move bottom lines;
+///   `force` also forces colour, bold, italic, background and margins;
+///   `strip` drops every ASS tag and style, leaving plain text subtitles.
+///
+/// Simplifications (the parser reads no ASS font size, outline or margins):
+/// ASS text always takes the user's font size and border, so `yes` and `scale`
+/// render alike; under `force` the user's bold/italic add to the script's
+/// instead of replacing it.
 class _TextStyleSpec {
   final double fontSize;
   final Color color;
   final bool bold;
+  final bool italic;
   final List<Shadow> outline;
 
-  const _TextStyleSpec(this.fontSize, this.color, this.bold, this.outline);
+  /// Background box colour, null when its opacity is 0.
+  final Color? background;
+  final SubAssOverride assOverride;
 
+  /// `sub-pos`: 100 bottom, 0 top, up to 150.
+  final int position;
+  final bool useMargins;
+
+  const _TextStyleSpec({
+    required this.fontSize,
+    required this.color,
+    required this.bold,
+    required this.italic,
+    required this.outline,
+    required this.background,
+    required this.assOverride,
+    required this.position,
+    required this.useMargins,
+  });
+
+  static Object? _cachedKey;
+  static _TextStyleSpec? _cached;
+
+  /// Rebuilt only when the frame height or a setting changes: a cue change
+  /// reuses the previous spec (outline shadows included).
   factory _TextStyleSpec.fromSettings(double height) {
     final settings = SettingsService.instanceOrNull;
+    final key = (
+      height,
+      settings?.read(SettingsService.subtitleFontSize) ?? 38,
+      settings?.read(SettingsService.subtitleTextColor),
+      settings?.read(SettingsService.subtitleBorderColor),
+      settings?.read(SettingsService.subtitleBorderSize) ?? 3,
+      settings?.read(SettingsService.subtitleBold) ?? false,
+      settings?.read(SettingsService.subtitleItalic) ?? false,
+      settings?.read(SettingsService.subtitleBackgroundColor),
+      settings?.read(SettingsService.subtitleBackgroundOpacity) ?? 0,
+      settings?.read(SettingsService.subAssOverride) ?? SubAssOverride.no,
+      settings?.read(SettingsService.subtitlePosition) ?? 100,
+      settings?.read(SettingsService.subtitleUseMargins) ?? true,
+    );
+    final cached = _cached;
+    if (cached != null && key == _cachedKey) return cached;
+    final (_, size, textColor, borderColorRaw, borderSize, bold, italic, backColor, backOpacity, ass, pos, margins) =
+        key;
     final scale = height / 720;
-    final fontSize = (settings?.read(SettingsService.subtitleFontSize) ?? 38) * scale;
-    final color = _hex(settings?.read(SettingsService.subtitleTextColor)) ?? Colors.white;
-    final borderColor = _hex(settings?.read(SettingsService.subtitleBorderColor)) ?? Colors.black;
-    final border = (settings?.read(SettingsService.subtitleBorderSize) ?? 3) * scale * 0.6;
-    final bold = settings?.read(SettingsService.subtitleBold) ?? false;
+    final borderColor = _hex(borderColorRaw) ?? Colors.black;
+    final border = borderSize * scale * 0.6;
     final outline = border <= 0
         ? const <Shadow>[]
         : [
@@ -464,8 +616,38 @@ class _TextStyleSpec {
               for (final dy in [-border, 0.0, border])
                 if (dx != 0 || dy != 0) Shadow(color: borderColor, offset: Offset(dx, dy), blurRadius: border / 2),
           ];
-    return _TextStyleSpec(fontSize, color, bold, outline);
+    final opacity = backOpacity.clamp(0, 100);
+    final spec = _TextStyleSpec(
+      fontSize: size * scale,
+      color: _hex(textColor) ?? Colors.white,
+      bold: bold,
+      italic: italic,
+      outline: outline,
+      background: opacity == 0 ? null : (_hex(backColor) ?? Colors.black).withAlpha(opacity * 255 ~/ 100),
+      assOverride: ass,
+      position: pos,
+      useMargins: margins,
+    );
+    _cachedKey = key;
+    return _cached = spec;
   }
+
+  /// [cue] as it renders: ASS under `strip` becomes a plain text subtitle.
+  TextSubtitleCue prepare(TextSubtitleCue cue) {
+    if (!cue.fromAss || assOverride != SubAssOverride.strip) return cue;
+    return TextSubtitleCue(start: cue.start, end: cue.end, spans: [SubtitleSpan(cue.plainText)]);
+  }
+
+  /// Whether the user's colour, bold, italic and background apply.
+  bool userStyled(TextSubtitleCue cue) =>
+      !cue.fromAss || assOverride == SubAssOverride.force || assOverride == SubAssOverride.strip;
+
+  /// Whether `sub-pos` moves [cue] (bottom lines only).
+  bool followsPosition(TextSubtitleCue cue) => !cue.fromAss || assOverride != SubAssOverride.no;
+
+  /// Whether [cue] is laid out inside the picture rather than the whole
+  /// screen: script-styled ASS always, the rest when margins are off.
+  bool placesInPicture(TextSubtitleCue cue) => userStyled(cue) ? !useMargins : true;
 
   static Color? _hex(String? value) {
     if (value == null) return null;
