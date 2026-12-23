@@ -54,7 +54,7 @@ Each is a one- or two-line guard; re-apply it if upstream rewrote the surroundin
 The Tizen build is distributed as Couchly (upstream `TRADEMARKS.md`). Upstream strings stay
 untouched; the Tizen-owned pieces are `lib/services/tizen/couchly_brand.dart` (name, scheme,
 feature flags), `couchly_strings.dart`, `upstream_service_guard.dart`, `lib/widgets/brand_logo.dart`,
-`assets/couchly.png`, `THIRD_PARTY_NOTICES.md` and the README note.
+`assets/couchly.png`, `THIRD_PARTY_NOTICES.md` and `README.md` (Couchly's own; on a merge conflict keep ours).
 
 - **Generated i18n conflicts:** `slang.yaml` sets `translation_overrides: true`, so every getter in
   `lib/i18n/strings*.g.dart` differs from upstream's. On a conflict there, take either side and run
