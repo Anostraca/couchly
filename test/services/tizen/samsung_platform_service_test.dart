@@ -53,28 +53,13 @@ void main() {
   });
 
   group('init', () {
-    test('registers media, colour and digit keys and reads device info', () async {
+    test('registers only the keys the embedder does not grab and reads device info', () async {
       await service.init();
 
       final register = calls.singleWhere((c) => c.method == 'registerKeys');
       final keys = (register.arguments as Map)['keys'] as List;
-      expect(
-        keys,
-        containsAll(<String>[
-          TizenKeys.playPause,
-          TizenKeys.play,
-          TizenKeys.pause,
-          TizenKeys.stop,
-          TizenKeys.rewind,
-          TizenKeys.fastForward,
-          TizenKeys.red,
-          TizenKeys.green,
-          TizenKeys.yellow,
-          TizenKeys.blue,
-          TizenKeys.exit,
-          ...TizenKeys.digits,
-        ]),
-      );
+      expect(keys, TizenKeys.digits);
+      expect(keys.toSet().intersection(TizenKeys.embedderGrabbed), isEmpty);
       expect(service.deviceInfo['modelName'], 'QE65S95F');
     });
 

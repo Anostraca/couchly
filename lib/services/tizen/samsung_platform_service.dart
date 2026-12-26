@@ -52,30 +52,10 @@ class SamsungPlatformService {
 
   static SamsungPlatformService get instance => _instance ??= SamsungPlatformService._();
 
-  /// Keys grabbed at startup. The embedder already grabs the media, colour,
-  /// channel, Info, Back and Exit keys (`TizenKeys.embedderGrabbed`);
-  /// grabbing them again is harmless and keeps them if a future embedder
-  /// drops one. Digits are not grabbed by the embedder.
-  static const startupKeys = <String>[
-    TizenKeys.play,
-    TizenKeys.pause,
-    TizenKeys.playPause,
-    TizenKeys.stop,
-    TizenKeys.rewind,
-    TizenKeys.fastForward,
-    TizenKeys.next,
-    TizenKeys.previous,
-    TizenKeys.red,
-    TizenKeys.green,
-    TizenKeys.yellow,
-    TizenKeys.blue,
-    TizenKeys.channelUp,
-    TizenKeys.channelDown,
-    TizenKeys.info,
-    TizenKeys.caption,
-    TizenKeys.exit,
-    ...TizenKeys.digits,
-  ];
+  /// Keys grabbed at startup: only what the embedder does not grab itself
+  /// (`TizenKeys.embedderGrabbed`: media, colour, channel, Info, Back, Exit).
+  /// The TV refuses a second grab of the same key.
+  static const startupKeys = TizenKeys.digits;
 
   /// How long the app's exit teardown may run before the app closes anyway.
   /// Samsung expects Exit to leave promptly.

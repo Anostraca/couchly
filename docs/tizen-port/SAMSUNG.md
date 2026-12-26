@@ -42,8 +42,8 @@ modes need it. `Ecore_Wl2.h` cannot be compiled against the public rootstrap (it
 `wayland-client.h`), so the plugin resolves `ecore_wl2_window_keygrab_set/unset` with `dlsym` from
 the already loaded `libecore_wl2`. The window is `FlutterDesktopViewGetNativeHandle`.
 
-`SamsungPlatformService.init()` grabs: play, pause, play/pause, stop, rewind, fast forward,
-next, previous, red, green, yellow, blue, channel up/down, Info, Caption, Exit, digits 0–9.
+`SamsungPlatformService.init()` grabs digits 0–9 only. The TV refuses a second grab of a key the embedder already
+holds (seen on Tizen 6.0, 6.5 and 10); those keys arrive without it.
 
 **Dart key values.** The embedder sends every key through the key-data API; the logical key comes
 from `kSymbolToLogicalKeyCode`, the physical key from the XKB scan code

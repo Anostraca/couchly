@@ -101,7 +101,8 @@ void VideoPlayer::RequestEventDispatch() {
 void VideoPlayer::PushEvent(flutter::EncodableValue encodable_value) {
   std::lock_guard<std::mutex> lock(queue_mutex_);
   if (event_sink_ == nullptr) {
-    LOG_ERROR("[VideoPlayer] event sink is nullptr.");
+    // Plezy: normal after dispose; the player still reports buffering.
+    LOG_DEBUG("[VideoPlayer] No listener, event dropped.");
     return;
   }
   encodable_event_queue_.push(encodable_value);
