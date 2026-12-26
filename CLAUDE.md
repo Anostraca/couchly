@@ -128,7 +128,8 @@ pending. Upstream merge guide: `docs/tizen-port/UPSTREAM.md`; Samsung capability
 - Samsung: `packages/plezy_tizen_platform` (C++: key grab, screen saver, app control) +
   `lib/services/tizen/samsung_platform_service.dart` (init in `main.dart`, Exit via `AppExitService`).
   Remote keys in Dart: `lib/focus/tizen_remote_keys.dart`. Bixby and Smart Hub tiles: web apps only.
-- Dropped on TV (cannot work there): external player, shaders, Discord, in-app purchase, auto-updater.
+- Dropped on TV (cannot work there): external player, shaders, Discord, in-app purchase, self-install of updates (an update
+  notice opens TV-Store instead: `update_dialog.dart`, `SamsungPlatformService.openTvStore`).
   Supporter perks are free instead (`SUPPORTER_MODE=unlocked` in `scripts/tizen/build.sh`). Downloads work:
   background_downloader's Dart engine plus `lib/services/tizen/tizen_storage.dart` (USB via dart:ffi, see
   `docs/tizen-port/SAMSUNG.md` §8). Settings that do nothing on AVPlay are hidden on Tizen (audio sync/output,

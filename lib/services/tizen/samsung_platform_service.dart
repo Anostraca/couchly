@@ -8,6 +8,7 @@ import 'package:plezy_tizen_platform/plezy_tizen_platform.dart';
 import '../../utils/app_logger.dart';
 import '../deep_links/deep_link_service.dart';
 import '../deep_links/tizen_app_control_link.dart';
+import 'couchly_brand.dart';
 import 'tizen_log_collector.dart';
 
 /// Samsung Tizen TV integration: remote keys, screen saver during playback,
@@ -131,6 +132,20 @@ class SamsungPlatformService {
       _screenSaverEnabled = enabled;
     } catch (e, st) {
       appLogger.w('Tizen: screen saver ${enabled ? 'enable' : 'disable'} failed', error: e, stackTrace: st);
+    }
+  }
+
+  /// Apps2Samsung's TV-Store, which can update sideloaded apps on the TV.
+  static const tvStoreAppId = 'A2STVStore.Store';
+
+  /// Opens TV-Store on Couchly's page. False when it is not on this TV or did
+  /// not open. The `app` key is TV-Store's own (its docs/other-apps.md).
+  Future<bool> openTvStore() async {
+    try {
+      return await _platform.launchApp(tvStoreAppId, extraData: const {'app': CouchlyBrand.name});
+    } catch (e, st) {
+      appLogger.w('Tizen: opening TV-Store failed', error: e, stackTrace: st);
+      return false;
     }
   }
 

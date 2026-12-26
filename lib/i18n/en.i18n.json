@@ -2304,6 +2304,11 @@
     "audioLanguages": "Audio languages",
     "wrongBuild": "This Couchly build is for another Tizen version. This TV runs Tizen ${version}. Reinstall Couchly with Apps2Samsung and choose the build for Tizen ${version}."
   },
+  "tizenUpdate": {
+    "openStore": "Open TV-Store",
+    "howTo": "Update Couchly in TV-Store on this TV, or with Apps2Samsung on a phone or computer.",
+    "storeMissing": "TV-Store is not on this TV or did not open. Update Couchly with Apps2Samsung on a phone or computer."
+  },
   "photos": {
     "errorContext": "photos",
     "emptyLibrary": "This photo library is empty",

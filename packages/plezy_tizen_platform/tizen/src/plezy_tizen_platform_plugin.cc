@@ -6,12 +6,15 @@
 //   setScreenSaver {enabled: bool}   -> bool    false = keep the panel awake
 //   getDeviceInfo                    -> Map     model, firmware, screen size...
 //   getSystemInfo  {keys: [String]}  -> Map     raw system_info lookups
+//   launchApp      {appId: String, extraData: {String: String}}
+//                                    -> bool    false = no such app on the TV
 //
-// App control (deep links) needs no native code here: the embedder already
-// forwards every launch request on `tizen/internal/app_control_event`.
+// Incoming app control (deep links) needs no native code here: the embedder
+// already forwards every launch request on `tizen/internal/app_control_event`.
 
 #include "plezy_tizen_platform_plugin.h"
 
+#include <app_control.h>
 #include <dlfcn.h>
 #include <flutter/method_channel.h>
 #include <flutter/plugin_registrar.h>
@@ -229,6 +232,23 @@ class PlezyTizenPlatformPlugin : public flutter::Plugin {
         values[EncodableValue(key)] = ReadSystemInfo(key);
       }
       result->Success(EncodableValue(values));
+    } else if (method == "launchApp") {
+      const EncodableValue *value = FindArgument(arguments, "appId");
+      const auto *app_id = value ? std::get_if<std::string>(value) : nullptr;
+      if (!app_id) {
+        result->Error("invalid_arguments", "appId must be a string");
+        return;
+      }
+      const EncodableValue *extra = FindArgument(arguments, "extraData");
+      int ret =
+          LaunchApp(*app_id, extra ? std::get_if<EncodableMap>(extra) : nullptr);
+      if (ret == APP_CONTROL_ERROR_NONE) {
+        result->Success(EncodableValue(true));
+      } else if (ret == APP_CONTROL_ERROR_APP_NOT_FOUND) {
+        result->Success(EncodableValue(false));
+      } else {
+        result->Error(std::to_string(ret), get_error_message(ret));
+      }
     } else {
       result->NotImplemented();
     }
@@ -286,6 +306,36 @@ class PlezyTizenPlatformPlugin : public flutter::Plugin {
       info[EncodableValue(entry.first)] = ReadSystemInfo(entry.second);
     }
     return info;
+  }
+
+  // Values go out as one-element arrays: that is what a web app gets from
+  // ApplicationControlData, whose value is always a list.
+  static int LaunchApp(const std::string &app_id, const EncodableMap *extra) {
+    app_control_h control = nullptr;
+    int ret = app_control_create(&control);
+    if (ret != APP_CONTROL_ERROR_NONE) return ret;
+    ret = app_control_set_operation(control, APP_CONTROL_OPERATION_DEFAULT);
+    if (ret == APP_CONTROL_ERROR_NONE) {
+      ret = app_control_set_app_id(control, app_id.c_str());
+    }
+    if (extra) {
+      for (const auto &entry : *extra) {
+        const auto *key = std::get_if<std::string>(&entry.first);
+        const auto *value = std::get_if<std::string>(&entry.second);
+        if (ret != APP_CONTROL_ERROR_NONE || !key || !value) continue;
+        const char *values[] = {value->c_str()};
+        ret = app_control_add_extra_data_array(control, key->c_str(), values, 1);
+      }
+    }
+    if (ret == APP_CONTROL_ERROR_NONE) {
+      ret = app_control_send_launch_request(control, nullptr, nullptr);
+    }
+    if (ret != APP_CONTROL_ERROR_NONE) {
+      LOG_WARN("launching %s failed: %s", app_id.c_str(),
+               get_error_message(ret));
+    }
+    app_control_destroy(control);
+    return ret;
   }
 
   bool LoadScreensaverApi() {

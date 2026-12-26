@@ -2292,6 +2292,11 @@
     "audioLanguages": "",
     "wrongBuild": ""
   },
+  "tizenUpdate": {
+    "openStore": "",
+    "howTo": "",
+    "storeMissing": ""
+  },
   "photos": {
     "errorContext": "",
     "emptyLibrary": "",

@@ -73,6 +73,15 @@ without a release.
    TPKs, their checksums and fixed notes (based on Plezy, not affiliated; which file fits which TV; install
    with Apps2Samsung in Developer Mode; progressive transcodes only, no HLS; GPL-3.0 source link).
 
+## Update notice in the app
+
+`UpdateService` (upstream's checker) asks GitHub for this repository's latest normal release at startup, at most every
+6 hours, and compares its tag with the manifest version. It relies on the `couchly-v<version>` tag format, and
+prereleases never show. The TPK cannot install itself (that needs the platform-level `packagemanager.admin`
+privilege and the user's own certificate), so the dialog opens Apps2Samsung's TV-Store (`A2STVStore.Store`) on
+Couchly's page or points to Apps2Samsung. TV-Store installs from the catalog, which can lag behind the release.
+`scripts/tizen/build.sh` turns the check on with `ENABLE_UPDATE_CHECK`.
+
 ## How Apps2Samsung picks it up
 
 Apps2Samsung lists the fork's GitHub releases and installs the `.tpk` asset. It re-signs every

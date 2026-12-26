@@ -8,6 +8,7 @@ import 'package:plezy/utils/media_server_http_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/services/base_shared_preferences_service.dart';
 import 'package:plezy/services/update_service.dart';
+import 'package:plezy/utils/platform_detector.dart';
 
 import '../test_helpers/prefs.dart';
 
@@ -91,6 +92,43 @@ void main() {
       await UpdateService.debugPerformUpdateCheck(respectCooldown: false, client: client, throwOnFailure: true),
       isNull,
     );
+  });
+
+  group('Couchly (Tizen)', () {
+    setUp(() => TvDetectionService.debugSetTizenOverride(true));
+    tearDown(() => TvDetectionService.debugSetTizenOverride(null));
+
+    Future<(Map<String, dynamic>?, Uri)> check(String tag) async {
+      late Uri asked;
+      final client = MediaServerHttpClient(
+        client: MockClient((request) async {
+          asked = request.url;
+          return http.Response(
+            jsonEncode({'tag_name': tag, 'html_url': 'https://example.com', 'published_at': '2026-01-01'}),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      addTearDown(client.close);
+      final info = await UpdateService.debugPerformUpdateCheck(
+        respectCooldown: false,
+        client: client,
+        throwOnFailure: true,
+      );
+      return (info, asked);
+    }
+
+    test('asks for its own releases and reads their tag', () async {
+      final (info, asked) = await check('couchly-v1.1.0');
+
+      expect(asked.path, '/repos/Anostraca/couchly/releases/latest');
+      expect(info?['latestVersion'], '1.1.0');
+    });
+
+    test('the running version is no update', () async {
+      expect((await check('couchly-v1.0.0')).$1, isNull);
+    });
   });
 
   for (final failure in failedResponses.entries) {

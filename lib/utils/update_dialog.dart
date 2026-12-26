@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../i18n/strings.g.dart';
+import '../services/tizen/couchly_brand.dart';
+import '../services/tizen/samsung_platform_service.dart';
 import '../services/update_service.dart';
 import '../widgets/dialog_action_button.dart';
 import 'dialogs.dart';
+import 'snackbar_helper.dart';
 
 Future<void> showUpdateAvailableDialog(
   BuildContext context,
@@ -34,6 +37,9 @@ Future<void> showUpdateAvailableDialog(
               t.update.currentVersion(version: updateInfo['currentVersion']),
               style: Theme.of(dialogContext).textTheme.bodySmall,
             ),
+            // A TV app cannot install its own update, and a TV browser cannot
+            // install the TPK from the release page.
+            if (CouchlyBrand.active) ...[const SizedBox(height: 16), Text(t.tizenUpdate.howTo)],
           ],
         ),
         actions: [
@@ -46,17 +52,28 @@ Future<void> showUpdateAvailableDialog(
               },
               label: t.update.skipVersion,
             ),
-          DialogActionButton(
-            onPressed: () async {
-              final url = Uri.parse(releaseUrl);
-              if (await canLaunchUrl(url)) {
-                await launchUrl(url, mode: LaunchMode.externalApplication);
-              }
-              if (dialogContext.mounted) Navigator.pop(dialogContext);
-            },
-            label: t.update.viewRelease,
-            isPrimary: true,
-          ),
+          if (CouchlyBrand.active)
+            DialogActionButton(
+              onPressed: () async {
+                Navigator.pop(dialogContext);
+                final opened = await SamsungPlatformService.instance.openTvStore();
+                if (!opened && context.mounted) showErrorSnackBar(context, t.tizenUpdate.storeMissing);
+              },
+              label: t.tizenUpdate.openStore,
+              isPrimary: true,
+            )
+          else
+            DialogActionButton(
+              onPressed: () async {
+                final url = Uri.parse(releaseUrl);
+                if (await canLaunchUrl(url)) {
+                  await launchUrl(url, mode: LaunchMode.externalApplication);
+                }
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+              },
+              label: t.update.viewRelease,
+              isPrimary: true,
+            ),
         ],
       );
     },

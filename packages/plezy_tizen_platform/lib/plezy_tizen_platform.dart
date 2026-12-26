@@ -163,6 +163,12 @@ class PlezyTizenPlatform {
   Future<Map<String, Object?>> getSystemInfo(Iterable<String> keys) async =>
       (await _channel.invokeMapMethod<String, Object?>('getSystemInfo', {'keys': keys.toList()})) ?? const {};
 
+  /// Launches another app by id. Each [extraData] value reaches a web app as a
+  /// one-element list. False when the TV has no such app; throws when the
+  /// launch is refused.
+  Future<bool> launchApp(String appId, {Map<String, String> extraData = const {}}) async =>
+      (await _channel.invokeMethod<bool>('launchApp', {'appId': appId, 'extraData': extraData})) ?? false;
+
   /// Every app control request, the launch one first. A broadcast stream;
   /// the first listener starts delivery of the queued requests.
   Stream<TizenAppControl> get appControls => (_appControlEvents ?? appControlEventChannel.receiveBroadcastStream())

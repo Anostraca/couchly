@@ -32,8 +32,8 @@ It adds a Samsung Tizen port that upstream doesn't have.
 - Czech and English, plus Plezy's other translations.
 
 Not available on the TV: external players, shaders, Discord status, in-app purchases (Plezy's supporter extras are
-free here), the auto-updater, Trakt / MyAnimeList / AniList / Simkl / MDBList and log upload (these use services run by
-the Plezy project).
+free here), installing its own updates (see [Updates](#updates)), Trakt / MyAnimeList / AniList / Simkl / MDBList and
+log upload (these use services run by the Plezy project).
 
 ## Install
 
@@ -58,6 +58,12 @@ Tizen 10, install the Tizen 10 file again.
 
 Each [release](https://github.com/Anostraca/couchly/releases) carries the three files and their SHA-256 checksums.
 Releases marked as prerelease are betas; Apps2Samsung offers them when **Show beta versions** is on.
+
+## Updates
+
+Couchly looks for a new release on GitHub when it starts (at most every 6 hours, or from the settings) and tells you.
+Samsung does not let the app install it, so update with Apps2Samsung, or on the TV itself with
+[TV-Store](https://github.com/Apps2Samsung/TV-Store), which the notice can open. You can turn the check off in the settings.
 
 ## Build from source
 

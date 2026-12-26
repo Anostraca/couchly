@@ -7,6 +7,7 @@ import 'package:plezy/utils/app_version.dart';
 import 'package:plezy/utils/media_server_http_client.dart';
 import 'package:plezy/utils/platform_detector.dart';
 import 'base_shared_preferences_service.dart';
+import 'tizen/couchly_brand.dart';
 
 /// Service to check for new versions on GitHub
 /// Only enabled when ENABLE_UPDATE_CHECK build flag is set
@@ -15,7 +16,7 @@ import 'base_shared_preferences_service.dart';
 /// via auto_updater for native update dialogs and in-app installs.
 /// On all other platforms: falls back to GitHub API check + browser link dialog.
 class UpdateService {
-  static const String _githubRepo = 'edde746/plezy';
+  static String get _githubRepo => CouchlyBrand.active ? CouchlyBrand.githubRepo : 'edde746/plezy';
   static const String _feedUrl = 'https://cdn.jsdelivr.net/gh/edde746/plezy@appcast/appcast.xml';
 
   static const String _keySkippedVersion = 'update_skipped_version';
@@ -165,8 +166,8 @@ class UpdateService {
       final data = response.data;
       final latestVersion = data['tag_name'] as String;
 
-      // Remove 'v' prefix if present
-      final cleanVersion = latestVersion.startsWith('v') ? latestVersion.substring(1) : latestVersion;
+      // Remove 'v' prefix if present ('couchly-v' on Couchly's releases)
+      final cleanVersion = latestVersion.replaceFirst(RegExp('^(couchly-)?v'), '');
 
       final hasUpdate = _isNewerVersion(cleanVersion, currentVersion);
 

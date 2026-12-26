@@ -87,6 +87,7 @@ class TranslationsCs extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$videoSettings$cs videoSettings = _Translations$videoSettings$cs._(_root);
 	@override late final _Translations$performanceOverlay$cs performanceOverlay = _Translations$performanceOverlay$cs._(_root);
 	@override late final _Translations$tizenPlayback$cs tizenPlayback = _Translations$tizenPlayback$cs._(_root);
+	@override late final _Translations$tizenUpdate$cs tizenUpdate = _Translations$tizenUpdate$cs._(_root);
 	@override late final _Translations$photos$cs photos = _Translations$photos$cs._(_root);
 	@override late final _Translations$externalPlayer$cs externalPlayer = _Translations$externalPlayer$cs._(_root);
 	@override late final _Translations$metadataEdit$cs metadataEdit = _Translations$metadataEdit$cs._(_root);
@@ -2223,6 +2224,18 @@ class _Translations$tizenPlayback$cs extends Translations$tizenPlayback$en {
 	@override String get burnInWarning => TranslationOverrides.string(_root.$meta, 'tizenPlayback.burnInWarning', {}) ?? 'Tyto titulky jsou obrázky, které TV neumí vykreslit, proto je server vypálí do obrazu. HDR může být ztraceno.';
 	@override String get audioLanguages => TranslationOverrides.string(_root.$meta, 'tizenPlayback.audioLanguages', {}) ?? 'Jazyky zvuku';
 	@override String wrongBuild({required Object version}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.wrongBuild', {'version': version}) ?? 'Tento balíček Couchly je určený pro jinou verzi Tizenu. Tato TV má Tizen ${version}. Přeinstalujte Couchly pomocí Apps2Samsung a zvolte balíček pro Tizen ${version}.';
+}
+
+// Path: tizenUpdate
+class _Translations$tizenUpdate$cs extends Translations$tizenUpdate$en {
+	_Translations$tizenUpdate$cs._(TranslationsCs root) : this._root = root, super.internal(root);
+
+	final TranslationsCs _root; // ignore: unused_field
+
+	// Translations
+	@override String get openStore => TranslationOverrides.string(_root.$meta, 'tizenUpdate.openStore', {}) ?? 'Otevřít TV-Store';
+	@override String get howTo => TranslationOverrides.string(_root.$meta, 'tizenUpdate.howTo', {}) ?? 'Couchly aktualizujte v aplikaci TV-Store na této TV, nebo pomocí Apps2Samsung v telefonu či počítači.';
+	@override String get storeMissing => TranslationOverrides.string(_root.$meta, 'tizenUpdate.storeMissing', {}) ?? 'TV-Store na této TV není nebo se nepodařilo ji otevřít. Couchly aktualizujte pomocí Apps2Samsung v telefonu či počítači.';
 }
 
 // Path: photos
@@ -5609,6 +5622,9 @@ extension on TranslationsCs {
 			'tizenPlayback.burnInWarning' => TranslationOverrides.string(_root.$meta, 'tizenPlayback.burnInWarning', {}) ?? 'Tyto titulky jsou obrázky, které TV neumí vykreslit, proto je server vypálí do obrazu. HDR může být ztraceno.',
 			'tizenPlayback.audioLanguages' => TranslationOverrides.string(_root.$meta, 'tizenPlayback.audioLanguages', {}) ?? 'Jazyky zvuku',
 			'tizenPlayback.wrongBuild' => ({required Object version}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.wrongBuild', {'version': version}) ?? 'Tento balíček Couchly je určený pro jinou verzi Tizenu. Tato TV má Tizen ${version}. Přeinstalujte Couchly pomocí Apps2Samsung a zvolte balíček pro Tizen ${version}.',
+			'tizenUpdate.openStore' => TranslationOverrides.string(_root.$meta, 'tizenUpdate.openStore', {}) ?? 'Otevřít TV-Store',
+			'tizenUpdate.howTo' => TranslationOverrides.string(_root.$meta, 'tizenUpdate.howTo', {}) ?? 'Couchly aktualizujte v aplikaci TV-Store na této TV, nebo pomocí Apps2Samsung v telefonu či počítači.',
+			'tizenUpdate.storeMissing' => TranslationOverrides.string(_root.$meta, 'tizenUpdate.storeMissing', {}) ?? 'TV-Store na této TV není nebo se nepodařilo ji otevřít. Couchly aktualizujte pomocí Apps2Samsung v telefonu či počítači.',
 			'photos.errorContext' => TranslationOverrides.string(_root.$meta, 'photos.errorContext', {}) ?? 'fotky',
 			'photos.emptyLibrary' => TranslationOverrides.string(_root.$meta, 'photos.emptyLibrary', {}) ?? 'Tato knihovna fotek je prázdná',
 			'photos.emptyAlbum' => TranslationOverrides.string(_root.$meta, 'photos.emptyAlbum', {}) ?? 'Toto album je prázdné',

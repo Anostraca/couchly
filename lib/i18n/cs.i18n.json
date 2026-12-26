@@ -2328,6 +2328,11 @@
     "audioLanguages": "Jazyky zvuku",
     "wrongBuild": "Tento balíček Couchly je určený pro jinou verzi Tizenu. Tato TV má Tizen ${version}. Přeinstalujte Couchly pomocí Apps2Samsung a zvolte balíček pro Tizen ${version}."
   },
+  "tizenUpdate": {
+    "openStore": "Otevřít TV-Store",
+    "howTo": "Couchly aktualizujte v aplikaci TV-Store na této TV, nebo pomocí Apps2Samsung v telefonu či počítači.",
+    "storeMissing": "TV-Store na této TV není nebo se nepodařilo ji otevřít. Couchly aktualizujte pomocí Apps2Samsung v telefonu či počítači."
+  },
   "photos": {
     "errorContext": "fotky",
     "emptyLibrary": "Tato knihovna fotek je prázdná",

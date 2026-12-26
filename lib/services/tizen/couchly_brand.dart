@@ -19,6 +19,9 @@ abstract final class CouchlyBrand {
   /// Registered in `tizen/tizen-manifest.xml` instead of `plezy`.
   static const String urlScheme = 'couchly';
 
+  /// Where Couchly's releases are, tagged `couchly-v<version>` (docs/tizen-port/RELEASE.md).
+  static const String githubRepo = 'Anostraca/couchly';
+
   /// The in-app logo on Tizen (the launcher icon, `tizen/shared/res/ic_launcher.png`).
   static const String iconAsset = 'assets/couchly.png';
 

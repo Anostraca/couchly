@@ -48,6 +48,8 @@ Each is a one- or two-line guard; re-apply it if upstream rewrote the surroundin
   `gamepad_service.dart`, `prefs_recovery.dart`, `side_navigation_rail.dart`,
   `linux_keep_alive.dart`; Tizen branches before Linux in `device_identity.dart` and
   `logs_screen.dart`; mpv config and shader scope hidden in `playback_settings_screen.dart`.
+- `lib/services/update_service.dart` (repository and tag prefix) and `lib/utils/update_dialog.dart` (TV-Store button
+  instead of the release page).
 
 ## Couchly branding (Tizen only)
 

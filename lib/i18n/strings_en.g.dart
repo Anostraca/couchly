@@ -87,6 +87,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$videoSettings$en videoSettings = Translations$videoSettings$en.internal(_root);
 	late final Translations$performanceOverlay$en performanceOverlay = Translations$performanceOverlay$en.internal(_root);
 	late final Translations$tizenPlayback$en tizenPlayback = Translations$tizenPlayback$en.internal(_root);
+	late final Translations$tizenUpdate$en tizenUpdate = Translations$tizenUpdate$en.internal(_root);
 	late final Translations$photos$en photos = Translations$photos$en.internal(_root);
 	late final Translations$externalPlayer$en externalPlayer = Translations$externalPlayer$en.internal(_root);
 	late final Translations$metadataEdit$en metadataEdit = Translations$metadataEdit$en.internal(_root);
@@ -5475,6 +5476,24 @@ class Translations$tizenPlayback$en {
 	String wrongBuild({required Object version}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.wrongBuild', {'version': version}) ?? 'This Couchly build is for another Tizen version. This TV runs Tizen ${version}. Reinstall Couchly with Apps2Samsung and choose the build for Tizen ${version}.';
 }
 
+// Path: tizenUpdate
+class Translations$tizenUpdate$en {
+	Translations$tizenUpdate$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Open TV-Store'
+	String get openStore => TranslationOverrides.string(_root.$meta, 'tizenUpdate.openStore', {}) ?? 'Open TV-Store';
+
+	/// en: 'Update Couchly in TV-Store on this TV, or with Apps2Samsung on a phone or computer.'
+	String get howTo => TranslationOverrides.string(_root.$meta, 'tizenUpdate.howTo', {}) ?? 'Update Couchly in TV-Store on this TV, or with Apps2Samsung on a phone or computer.';
+
+	/// en: 'TV-Store is not on this TV or did not open. Update Couchly with Apps2Samsung on a phone or computer.'
+	String get storeMissing => TranslationOverrides.string(_root.$meta, 'tizenUpdate.storeMissing', {}) ?? 'TV-Store is not on this TV or did not open. Update Couchly with Apps2Samsung on a phone or computer.';
+}
+
 // Path: photos
 class Translations$photos$en {
 	Translations$photos$en.internal(this._root);
@@ -10371,6 +10390,9 @@ extension on Translations {
 			'tizenPlayback.burnInWarning' => TranslationOverrides.string(_root.$meta, 'tizenPlayback.burnInWarning', {}) ?? 'These subtitles are images the TV can\'t draw, so the server burns them into the picture. HDR may be lost.',
 			'tizenPlayback.audioLanguages' => TranslationOverrides.string(_root.$meta, 'tizenPlayback.audioLanguages', {}) ?? 'Audio languages',
 			'tizenPlayback.wrongBuild' => ({required Object version}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.wrongBuild', {'version': version}) ?? 'This Couchly build is for another Tizen version. This TV runs Tizen ${version}. Reinstall Couchly with Apps2Samsung and choose the build for Tizen ${version}.',
+			'tizenUpdate.openStore' => TranslationOverrides.string(_root.$meta, 'tizenUpdate.openStore', {}) ?? 'Open TV-Store',
+			'tizenUpdate.howTo' => TranslationOverrides.string(_root.$meta, 'tizenUpdate.howTo', {}) ?? 'Update Couchly in TV-Store on this TV, or with Apps2Samsung on a phone or computer.',
+			'tizenUpdate.storeMissing' => TranslationOverrides.string(_root.$meta, 'tizenUpdate.storeMissing', {}) ?? 'TV-Store is not on this TV or did not open. Update Couchly with Apps2Samsung on a phone or computer.',
 			'photos.errorContext' => TranslationOverrides.string(_root.$meta, 'photos.errorContext', {}) ?? 'photos',
 			'photos.emptyLibrary' => TranslationOverrides.string(_root.$meta, 'photos.emptyLibrary', {}) ?? 'This photo library is empty',
 			'photos.emptyAlbum' => TranslationOverrides.string(_root.$meta, 'photos.emptyAlbum', {}) ?? 'This album is empty',

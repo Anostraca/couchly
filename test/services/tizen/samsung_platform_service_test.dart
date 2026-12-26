@@ -152,6 +152,31 @@ void main() {
     });
   });
 
+  group('TV-Store', () {
+    Future<bool> openAnswering(Object? Function() answer) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return answer();
+      });
+      return service.openTvStore();
+    }
+
+    test("opens on Couchly's page", () async {
+      expect(await openAnswering(() => true), isTrue);
+
+      expect(calls.single.method, 'launchApp');
+      expect(calls.single.arguments, {
+        'appId': 'A2STVStore.Store',
+        'extraData': {'app': 'Couchly'},
+      });
+    });
+
+    test('reports a TV without it, or a refused launch, as not opened', () async {
+      expect(await openAnswering(() => false), isFalse);
+      expect(await openAnswering(() => throw PlatformException(code: '-1')), isFalse);
+    });
+  });
+
   group('Exit key', () {
     KeyEvent exitDown() => const KeyDownEvent(
       physicalKey: PhysicalKeyboardKey.exit,
