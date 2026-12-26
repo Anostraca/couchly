@@ -51,11 +51,11 @@ own file:
 | Tizen 6.5 to 9 | `couchly_tizen6.5_9-<version>.tpk` |
 | Tizen 6.0 | `couchly_tizen6-<version>.tpk` |
 
-The files for Tizen 6.0 to 9 come with the next release; 1.0.0 has only the Tizen 10 one. Until the Apps2Samsung catalog
-lists them too, add `Anostraca/couchly` as your own source (step 2 below) and pick the file for your TV.
+The files for Tizen 6.0 to 9 start with version 1.1.0. Until the Apps2Samsung catalog lists them too, add
+`Anostraca/couchly` as your own source (step 2 below) and pick the file for your TV.
 
-Tested on an S95F with Tizen 10. The other two builds have not been tested on a TV yet. If a TV update moves yours to
-Tizen 10, install the Tizen 10 file again.
+Tested on an S95F (Tizen 10), a QN95B (Tizen 6.5) and a QN90A (Tizen 6.0). Tizen 7 to 9 use the 6.5 file but have not
+been tested. If a TV update moves yours to Tizen 10, install the Tizen 10 file again.
 
 1. Install [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) on your computer and connect it to the TV.
 2. Add Couchly: search for it in the catalog, or add `Anostraca/couchly` under **Settings > Installing > Your sources**.

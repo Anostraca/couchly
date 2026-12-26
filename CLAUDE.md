@@ -150,7 +150,7 @@ pending. Upstream merge guide: `docs/tizen-port/UPSTREAM.md`; Samsung capability
 - Build the app with `scripts/tizen/build.sh --release` from a worktree outside Synology (e.g.
   `~/.plezy-tizen/wt/integration`) so `build/` does not sync.
 - Three TPKs per release: `build.sh --tizen 6.0|6.5|10.0|all` → `build/tizen/dist/couchly_tizen6-*`,
-  `couchly_tizen6.5_9-*` (Tizen 6.5 to 9), `couchly-*` (Tizen 10, default). Only Tizen 10 is tested on a TV. Local builds
+  `couchly_tizen6.5_9-*` (Tizen 6.5 to 9), `couchly-*` (Tizen 10, default). Tested on Tizen 6.0, 6.5 and 10. Local builds
   run one after another: flutter-tizen compiles plugins in place in the shared pub cache. See `docs/tizen-port/RELEASE.md`.
 - TV: QE65S95FATXXH at 192.168.1.196, Tizen 10.0, profile `tv`, **armv7 32-bit**. Build with
   `flutter-tizen build tpk --device-profile tv --target-arch arm --release`. Signing profile

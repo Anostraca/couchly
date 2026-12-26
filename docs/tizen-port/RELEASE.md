@@ -25,8 +25,8 @@ TPKs with the same app id and version. They differ in the manifest's `api-versio
 
 | File | `api-version` | Runs on | Tested on a TV |
 |---|---|---|---|
-| `couchly_tizen6-<version>.tpk` | 6.0 | Tizen 6.0 (2021 models) | no |
-| `couchly_tizen6.5_9-<version>.tpk` | 6.5 | Tizen 6.5, 7.0, 8.0, 9.0 | no |
+| `couchly_tizen6-<version>.tpk` | 6.0 | Tizen 6.0 (2021 models) | QN90A |
+| `couchly_tizen6.5_9-<version>.tpk` | 6.5 | Tizen 6.5, 7.0, 8.0, 9.0 | QN95B (6.5 only) |
 | `couchly-<version>.tpk` | 10.0 | Tizen 10.0 | S95F |
 
 - The plugin ships byte-identical libraries for 6.5, 7.0, 8.0 and 9.0, so one build covers all four.
