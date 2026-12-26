@@ -5,7 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report a bug! Please fill out the information below to help us diagnose and fix the issue.
+        Thanks for taking the time to report a bug! This is for Couchly on Samsung TVs. Problems with Plezy on other
+        devices belong to [Plezy](https://github.com/edde746/plezy/issues). Please fill out the information below to help us diagnose and fix the issue.
 
   - type: textarea
     id: description
@@ -23,7 +24,7 @@ body:
       description: Steps to reproduce the behavior
       placeholder: |
         1. Go to '...'
-        2. Tap on '...'
+        2. Press '...'
         3. Scroll down to '...'
         4. See error
     validations:
@@ -48,28 +49,27 @@ body:
       required: true
 
   - type: input
-    id: plezy-version
+    id: couchly-version
     attributes:
-      label: Plezy Version
+      label: Couchly Version
       description: Check the app settings for the version number and paste it here
-      placeholder: e.g., 1.7.0
+      placeholder: e.g., 1.0.0
     validations:
       required: true
 
   - type: dropdown
-    id: platform
+    id: tizen-version
     attributes:
-      label: Platform
-      description: Which platform(s) are affected?
-      multiple: true
+      label: Tizen Version
+      description: Which Tizen version does the TV run? Apps2Samsung shows it.
       options:
-        - iOS
-        - Android
-        - Windows
-        - macOS
-        - Android TV
-        - tvOS
-        - Linux
+        - "10.0"
+        - "9.0"
+        - "8.0"
+        - "7.0"
+        - "6.5"
+        - "6.0"
+        - I don't know
     validations:
       required: true
 
@@ -77,7 +77,7 @@ body:
     id: media-server
     attributes:
       label: Media Server
-      description: Are you using Jellyfin, Plex or Emby?
+      description: Are you using Jellyfin, Plex or Emby? Jellyfin and Emby are not tested by the maintainer.
       multiple: true
       options:
         - Jellyfin
@@ -89,9 +89,9 @@ body:
   - type: input
     id: device
     attributes:
-      label: Device Information
-      description: What device are you using?
-      placeholder: e.g., iPhone 14 Pro, Pixel 7, Chrome on macOS
+      label: TV Model
+      description: Which TV are you using? Add the soundbar or receiver for sound problems.
+      placeholder: e.g., QE65S95F
     validations:
       required: true
 

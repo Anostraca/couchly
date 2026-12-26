@@ -45,24 +45,6 @@ body:
       required: true
 
   - type: dropdown
-    id: platform
-    attributes:
-      label: Target Platform
-      description: Which platform(s) should this feature target?
-      multiple: true
-      options:
-        - iOS
-        - Android
-        - Windows
-        - macOS
-        - Android TV
-        - tvOS
-        - Linux
-        - All platforms
-    validations:
-      required: true
-
-  - type: dropdown
     id: media-server
     attributes:
       label: Media Server

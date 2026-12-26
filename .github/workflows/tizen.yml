@@ -255,6 +255,7 @@ jobs:
           | Tizen 6.0 (2021 models) | \`$tizen6\` |
 
           - Tested on S95F (Tizen 10). The builds for Tizen 6.0 and 6.5 to 9 are not tested on a TV yet.
+          - Tested with Plex only. Jellyfin and Emby are not tested; please report problems.
           - After a TV update to Tizen 10, reinstall with the Tizen 10 file.
           - Install with Apps2Samsung (Developer Mode).
           - HLS transcodes not supported: progressive only.

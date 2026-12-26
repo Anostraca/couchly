@@ -3,7 +3,8 @@
   Couchly
 </h1>
 
-A Plex, Jellyfin and Emby client for Samsung TVs running Tizen, built with Flutter and shipped as a native `.tpk`.
+A Plex, Jellyfin and Emby client for Samsung TVs, built with Flutter and shipped as a native `.tpk`.
+**Now on Tizen 6 and newer** (2021 models and later).
 
 <p>
   <a href="#install">Install</a> ·
@@ -15,6 +16,10 @@ A Plex, Jellyfin and Emby client for Samsung TVs running Tizen, built with Flutt
 
 Couchly is based on [Plezy](https://github.com/edde746/plezy) by edde746 and is not affiliated with the Plezy project.
 It adds a Samsung Tizen port that upstream doesn't have.
+
+> [!NOTE]
+> Couchly is tested with **Plex** only. **Jellyfin and Emby are not tested** on the TV, because the maintainer runs
+> neither. If something doesn't work with them, please [report it](https://github.com/Anostraca/couchly/issues).
 
 ## Features
 
@@ -46,8 +51,8 @@ own file:
 | Tizen 6.5 to 9 | `couchly_tizen6.5_9-<version>.tpk` |
 | Tizen 6.0 | `couchly_tizen6-<version>.tpk` |
 
-The Apps2Samsung catalog lists only the Tizen 10 file so far. For the other two, add `Anostraca/couchly` as your own
-source (step 2 below) and pick the file.
+The files for Tizen 6.0 to 9 come with the next release; 1.0.0 has only the Tizen 10 one. Until the Apps2Samsung catalog
+lists them too, add `Anostraca/couchly` as your own source (step 2 below) and pick the file for your TV.
 
 Tested on an S95F with Tizen 10. The other two builds have not been tested on a TV yet. If a TV update moves yours to
 Tizen 10, install the Tizen 10 file again.
