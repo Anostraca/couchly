@@ -1,3 +1,5 @@
+import 'package:video_player_avplay_plezy/plezy_avplay.dart' show AvplayApiVersionException;
+
 import '../../i18n/strings.g.dart';
 import 'tizen_playback_policy.dart';
 
@@ -24,3 +26,8 @@ String tizenModeLabel(TizenPlayMode mode) => switch (mode) {
   TizenPlayMode.directStream => t.fileInfo.directStream,
   TizenPlayMode.transcode => t.fileInfo.transcoding,
 };
+
+/// What to tell the user when [error] is AVPlay refusing a TPK built for
+/// another Tizen version; null for every other error.
+String? tizenWrongBuildLabel(Object error) =>
+    error is AvplayApiVersionException ? t.tizenPlayback.wrongBuild(version: error.platformVersion) : null;

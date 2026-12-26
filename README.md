@@ -37,13 +37,26 @@ the Plezy project).
 
 ## Install
 
-You need a Samsung TV with Tizen 10 (2025 models and newer; tested on an S95F) in Developer Mode.
+You need a Samsung TV with Tizen 6.0 or newer (2021 models and later) in Developer Mode. Each Tizen generation has its
+own file:
+
+| Your TV runs | File in the release |
+|---|---|
+| Tizen 10 | `couchly-<version>.tpk` |
+| Tizen 6.5 to 9 | `couchly_tizen6.5_9-<version>.tpk` |
+| Tizen 6.0 | `couchly_tizen6-<version>.tpk` |
+
+The Apps2Samsung catalog lists only the Tizen 10 file so far. For the other two, add `Anostraca/couchly` as your own
+source (step 2 below) and pick the file.
+
+Tested on an S95F with Tizen 10. The other two builds have not been tested on a TV yet. If a TV update moves yours to
+Tizen 10, install the Tizen 10 file again.
 
 1. Install [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) on your computer and connect it to the TV.
 2. Add Couchly: search for it in the catalog, or add `Anostraca/couchly` under **Settings > Installing > Your sources**.
 3. Install. Apps2Samsung signs the package with your own Samsung certificate.
 
-Each [release](https://github.com/Anostraca/couchly/releases) carries `couchly-<version>.tpk` and its SHA-256 checksum.
+Each [release](https://github.com/Anostraca/couchly/releases) carries the three files and their SHA-256 checksums.
 Releases marked as prerelease are betas; Apps2Samsung offers them when **Show beta versions** is on.
 
 ## Build from source
@@ -53,7 +66,8 @@ The Tizen toolchain (flutter-tizen, .NET 8, Tizen SDK 10 CLI) installs into `~/.
 ```bash
 scripts/tizen/setup_toolchain.sh        # once
 source scripts/tizen/env.sh             # per shell
-scripts/tizen/build.sh --release        # TPK in build/tizen/tpk/
+scripts/tizen/build.sh --release        # Tizen 10 TPK in build/tizen/dist/
+scripts/tizen/build.sh --release --tizen all   # all three (or 6.0, 6.5)
 scripts/tizen/build.sh --release --install   # also install over sdb to $PLEZY_TV_HOST
 ```
 

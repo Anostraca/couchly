@@ -5470,6 +5470,9 @@ class Translations$tizenPlayback$en {
 
 	/// en: 'Audio languages'
 	String get audioLanguages => TranslationOverrides.string(_root.$meta, 'tizenPlayback.audioLanguages', {}) ?? 'Audio languages';
+
+	/// en: 'This Couchly build is for another Tizen version. This TV runs Tizen ${version}. Reinstall Couchly with Apps2Samsung and choose the build for Tizen ${version}.'
+	String wrongBuild({required Object version}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.wrongBuild', {'version': version}) ?? 'This Couchly build is for another Tizen version. This TV runs Tizen ${version}. Reinstall Couchly with Apps2Samsung and choose the build for Tizen ${version}.';
 }
 
 // Path: photos
@@ -10367,6 +10370,7 @@ extension on Translations {
 			'tizenPlayback.subtitleBurnIn' => ({required Object from}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.subtitleBurnIn', {'from': from}) ?? '${from} subtitles burned in by the server (HDR may be lost)',
 			'tizenPlayback.burnInWarning' => TranslationOverrides.string(_root.$meta, 'tizenPlayback.burnInWarning', {}) ?? 'These subtitles are images the TV can\'t draw, so the server burns them into the picture. HDR may be lost.',
 			'tizenPlayback.audioLanguages' => TranslationOverrides.string(_root.$meta, 'tizenPlayback.audioLanguages', {}) ?? 'Audio languages',
+			'tizenPlayback.wrongBuild' => ({required Object version}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.wrongBuild', {'version': version}) ?? 'This Couchly build is for another Tizen version. This TV runs Tizen ${version}. Reinstall Couchly with Apps2Samsung and choose the build for Tizen ${version}.',
 			'photos.errorContext' => TranslationOverrides.string(_root.$meta, 'photos.errorContext', {}) ?? 'photos',
 			'photos.emptyLibrary' => TranslationOverrides.string(_root.$meta, 'photos.emptyLibrary', {}) ?? 'This photo library is empty',
 			'photos.emptyAlbum' => TranslationOverrides.string(_root.$meta, 'photos.emptyAlbum', {}) ?? 'This album is empty',

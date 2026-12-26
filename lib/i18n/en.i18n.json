@@ -2301,7 +2301,8 @@
     "audioTranscode": "${from} → ${to} (TV can't pass ${from})",
     "subtitleBurnIn": "${from} subtitles burned in by the server (HDR may be lost)",
     "burnInWarning": "These subtitles are images the TV can't draw, so the server burns them into the picture. HDR may be lost.",
-    "audioLanguages": "Audio languages"
+    "audioLanguages": "Audio languages",
+    "wrongBuild": "This Couchly build is for another Tizen version. This TV runs Tizen ${version}. Reinstall Couchly with Apps2Samsung and choose the build for Tizen ${version}."
   },
   "photos": {
     "errorContext": "photos",

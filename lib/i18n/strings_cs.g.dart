@@ -2222,6 +2222,7 @@ class _Translations$tizenPlayback$cs extends Translations$tizenPlayback$en {
 	@override String subtitleBurnIn({required Object from}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.subtitleBurnIn', {'from': from}) ?? 'Titulky ${from} vypálené serverem (HDR může být ztraceno)';
 	@override String get burnInWarning => TranslationOverrides.string(_root.$meta, 'tizenPlayback.burnInWarning', {}) ?? 'Tyto titulky jsou obrázky, které TV neumí vykreslit, proto je server vypálí do obrazu. HDR může být ztraceno.';
 	@override String get audioLanguages => TranslationOverrides.string(_root.$meta, 'tizenPlayback.audioLanguages', {}) ?? 'Jazyky zvuku';
+	@override String wrongBuild({required Object version}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.wrongBuild', {'version': version}) ?? 'Tento balíček Couchly je určený pro jinou verzi Tizenu. Tato TV má Tizen ${version}. Přeinstalujte Couchly pomocí Apps2Samsung a zvolte balíček pro Tizen ${version}.';
 }
 
 // Path: photos
@@ -5607,6 +5608,7 @@ extension on TranslationsCs {
 			'tizenPlayback.subtitleBurnIn' => ({required Object from}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.subtitleBurnIn', {'from': from}) ?? 'Titulky ${from} vypálené serverem (HDR může být ztraceno)',
 			'tizenPlayback.burnInWarning' => TranslationOverrides.string(_root.$meta, 'tizenPlayback.burnInWarning', {}) ?? 'Tyto titulky jsou obrázky, které TV neumí vykreslit, proto je server vypálí do obrazu. HDR může být ztraceno.',
 			'tizenPlayback.audioLanguages' => TranslationOverrides.string(_root.$meta, 'tizenPlayback.audioLanguages', {}) ?? 'Jazyky zvuku',
+			'tizenPlayback.wrongBuild' => ({required Object version}) => TranslationOverrides.string(_root.$meta, 'tizenPlayback.wrongBuild', {'version': version}) ?? 'Tento balíček Couchly je určený pro jinou verzi Tizenu. Tato TV má Tizen ${version}. Přeinstalujte Couchly pomocí Apps2Samsung a zvolte balíček pro Tizen ${version}.',
 			'photos.errorContext' => TranslationOverrides.string(_root.$meta, 'photos.errorContext', {}) ?? 'fotky',
 			'photos.emptyLibrary' => TranslationOverrides.string(_root.$meta, 'photos.emptyLibrary', {}) ?? 'Tato knihovna fotek je prázdná',
 			'photos.emptyAlbum' => TranslationOverrides.string(_root.$meta, 'photos.emptyAlbum', {}) ?? 'Toto album je prázdné',

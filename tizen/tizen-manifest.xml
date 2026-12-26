@@ -4,7 +4,8 @@
   distributed fork needs its own name, package id and URL scheme). api-version
   10.0 targets Tizen 10 TVs (S95F): the vendored video_player_avplay packages
   its player library per api-version, and flutter-tizen picks the matching
-  rootstrap. version is the TV app's own (docs/tizen-port/RELEASE.md), not
+  rootstrap. scripts/tizen/build.sh swaps it to build for older TVs (6.0, and
+  6.5 for Tizen 6.5 to 9). version is the TV app's own (docs/tizen-port/RELEASE.md), not
   pubspec.yaml's; CI checks it against the release tag.
 -->
 <manifest package="io.github.anostraca.couchly" version="1.0.0" api-version="10.0" xmlns="http://tizen.org/ns/packages">

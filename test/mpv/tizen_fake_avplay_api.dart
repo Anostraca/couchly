@@ -10,6 +10,7 @@ class FakeAvplayApi implements AvplayApi {
   final Map<int, StreamController<avplay.VideoEvent>> _events = {};
   final List<avplay.DataSource> created = [];
   int _nextId = 1;
+  Object? initError;
   Object? createError;
   Duration nativePosition = Duration.zero;
   Completer<void>? seekGate;
@@ -59,7 +60,10 @@ class FakeAvplayApi implements AvplayApi {
   bool isOpen(int playerId) => _events[playerId] != null && !_events[playerId]!.isClosed;
 
   @override
-  Future<void> init() async => calls.add('init');
+  Future<void> init() async {
+    calls.add('init');
+    if (initError != null) throw initError!;
+  }
 
   @override
   Future<int?> create(avplay.DataSource source) async {

@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/services.dart';
+import 'package:video_player_avplay_plezy/plezy_avplay.dart' show AvplayApiVersionException;
 
 import '../../../subtitles/player_subtitle_text_source.dart';
 import '../../../utils/app_logger.dart';
@@ -88,7 +89,11 @@ class PlayerTizen extends PlayerBase
       initialized = true;
     } catch (e) {
       _initFuture = null;
-      if (!disposed) errorController.add(PlayerError(e.toString(), cause: PlayerError.playerInitFailed));
+      // A TPK for another Tizen version only throws: the error event would put
+      // the generic start failure on screen before the UI sees the typed reason.
+      if (!disposed && e is! AvplayApiVersionException) {
+        errorController.add(PlayerError(e.toString(), cause: PlayerError.playerInitFailed));
+      }
       rethrow;
     }
   }

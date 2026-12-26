@@ -2325,7 +2325,8 @@
     "audioTranscode": "${from} → ${to} (TV nepropustí ${from})",
     "subtitleBurnIn": "Titulky ${from} vypálené serverem (HDR může být ztraceno)",
     "burnInWarning": "Tyto titulky jsou obrázky, které TV neumí vykreslit, proto je server vypálí do obrazu. HDR může být ztraceno.",
-    "audioLanguages": "Jazyky zvuku"
+    "audioLanguages": "Jazyky zvuku",
+    "wrongBuild": "Tento balíček Couchly je určený pro jinou verzi Tizenu. Tato TV má Tizen ${version}. Přeinstalujte Couchly pomocí Apps2Samsung a zvolte balíček pro Tizen ${version}."
   },
   "photos": {
     "errorContext": "fotky",

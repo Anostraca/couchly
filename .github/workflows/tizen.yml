@@ -1,10 +1,11 @@
 # Couchly: the Samsung Tizen TV build of this fork (see docs/tizen-port/RELEASE.md).
 #
-# workflow_dispatch builds the TPK as an Actions artifact. Pushing a couchly-v<version> tag
+# Builds one TPK per TV generation (Tizen 6.0, 6.5 to 9.0, 10.0; scripts/tizen/build.sh --tizen).
+# workflow_dispatch builds them as Actions artifacts. Pushing a couchly-v<version> tag
 # (couchly-v1.0.0, couchly-v1.0.0-beta.1) also publishes a GitHub release; tags with "-" are
 # prereleases. The tag prefix keeps these tags apart from upstream's.
 #
-# The TPK is signed with a throwaway author certificate made in the job, because flutter-tizen
+# The TPKs are signed with a throwaway author certificate made in the job, because flutter-tizen
 # refuses to build unsigned. Apps2Samsung re-signs every package with the user's own Samsung
 # certificate on install, so no real certificate is used here.
 name: Tizen
@@ -28,21 +29,16 @@ env:
   FLUTTER_TIZEN_VERSION: 3.47.1-tizen.1.1.2
   TIZEN_SDK_INSTALLER: web-cli_Tizen_SDK_10.0_ubuntu-64.bin
   TIZEN_SDK_PACKAGES: >-
-    NativeToolchain-Gcc-9.2 IOT-Headed-6.0-NativeAppDevelopment TIZEN-10.0-NativeAppDevelopment-CLI
-    cert-add-on TV-SAMSUNG-Extension-Tools
+    NativeToolchain-Gcc-9.2 IOT-Headed-6.0-NativeAppDevelopment IOT-Headed-6.5-NativeAppDevelopment-CLI
+    TIZEN-10.0-NativeAppDevelopment-CLI cert-add-on TV-SAMSUNG-Extension-Tools
   TIZEN_SDK: ${{ github.workspace }}/../tizen-sdk
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
 
 jobs:
-  tpk:
-    name: Build TPK
-    # flutter-tizen's own CI builds on 22.04; the Tizen SDK installer still wants libncurses5
-    # and the KDE libraries below, which 24.04 no longer ships.
-    runs-on: ubuntu-22.04
-    timeout-minutes: 90
-    permissions:
-      contents: read
+  version:
+    name: Check version
+    runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
@@ -76,6 +72,21 @@ jobs:
           echo "Manifest version $manifest_version (prerelease: $prerelease)"
           echo "version=$manifest_version" >> "$GITHUB_OUTPUT"
           echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+
+  tpk:
+    name: Build TPK (Tizen ${{ matrix.tizen }})
+    needs: version
+    strategy:
+      matrix:
+        tizen: ["6.0", "6.5", "10.0"]
+    # flutter-tizen's own CI builds on 22.04; the Tizen SDK installer still wants libncurses5
+    # and the KDE libraries below, which 24.04 no longer ships.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install .NET 8
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
@@ -143,6 +154,8 @@ jobs:
       # certificate password in gnome-keyring and reads it back while signing.
       - name: Build a TPK signed with a throwaway certificate
         shell: bash
+        env:
+          TIZEN_API: ${{ matrix.tizen }}
         run: |
           pass="$(openssl rand -hex 16)"
           echo "::add-mask::$pass"
@@ -154,18 +167,18 @@ jobs:
             echo "$CI_CERT_PASS" | gnome-keyring-daemon --unlock >/dev/null
             tizen certificate -a ci -p "$CI_CERT_PASS" -f ci-author -- "$RUNNER_TEMP/certs"
             tizen security-profiles add -n ci -a "$RUNNER_TEMP/certs/ci-author.p12" -p "$CI_CERT_PASS"
-            scripts/tizen/build.sh --release --sign ci
+            scripts/tizen/build.sh --release --sign ci --tizen "$TIZEN_API"
           '
 
-      - name: Check and name the TPK
+      - name: Check the TPK
         shell: bash
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           shopt -s nullglob
-          tpks=(build/tizen/tpk/*.tpk)
+          tpks=(build/tizen/dist/*.tpk)
           if [[ ${#tpks[@]} -ne 1 ]]; then
-            echo "::error::expected one TPK in build/tizen/tpk, found ${#tpks[@]}: ${tpks[*]}"
+            echo "::error::expected one TPK in build/tizen/dist, found ${#tpks[@]}: ${tpks[*]}"
             exit 1
           fi
           if ! unzip -Z1 "${tpks[0]}" | grep -qx 'tizen-manifest.xml'; then
@@ -178,7 +191,7 @@ jobs:
             exit 1
           fi
           mkdir -p dist
-          name="couchly-$VERSION.tpk"
+          name="$(basename "${tpks[0]}")"
           cp "${tpks[0]}" "dist/$name"
           (cd dist && sha256sum "$name" > "$name.sha256")
           cat "dist/$name.sha256"
@@ -186,13 +199,13 @@ jobs:
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: couchly-${{ steps.version.outputs.version }}-tpk
+          name: couchly-${{ needs.version.outputs.version }}-tizen${{ matrix.tizen }}-tpk
           path: dist/*
           if-no-files-found: error
 
   release:
     name: GitHub release
-    needs: tpk
+    needs: [version, tpk]
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'couchly-v')
     runs-on: ubuntu-latest
     permissions:
@@ -200,20 +213,27 @@ jobs:
     steps:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
-          name: couchly-${{ needs.tpk.outputs.version }}-tpk
+          pattern: couchly-${{ needs.version.outputs.version }}-tizen*-tpk
+          merge-multiple: true
           path: dist
 
       - name: Create the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.tpk.outputs.version }}
-          PRERELEASE: ${{ needs.tpk.outputs.prerelease }}
+          VERSION: ${{ needs.version.outputs.version }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
           SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}/tree/${{ github.ref_name }}
         run: |
-          tpk="dist/couchly-$VERSION.tpk"
-          (cd dist && sha256sum -c "couchly-$VERSION.tpk.sha256")
-          sha="$(cut -d' ' -f1 "$tpk.sha256")"
+          cd dist
+          tizen6="couchly_tizen6-$VERSION.tpk"
+          tizen65="couchly_tizen6.5_9-$VERSION.tpk"
+          tizen10="couchly-$VERSION.tpk"
+          assets=()
+          for tpk in "$tizen6" "$tizen65" "$tizen10"; do
+            sha256sum -c "$tpk.sha256"
+            assets+=("$tpk" "$tpk.sha256")
+          done
           flags=()
           title="Couchly ${GITHUB_REF_NAME#couchly-v}"
           beta=""
@@ -226,14 +246,27 @@ jobs:
 
           Based on Plezy (https://github.com/edde746/plezy), not affiliated.
 
-          - Samsung Tizen 10 TVs (2025+), tested on S95F.
+          Pick the file for the Tizen version your TV runs now (Apps2Samsung shows it):
+
+          | TV | File |
+          |---|---|
+          | Tizen 10 | \`$tizen10\` |
+          | Tizen 6.5 to 9 | \`$tizen65\` |
+          | Tizen 6.0 (2021 models) | \`$tizen6\` |
+
+          - Tested on S95F (Tizen 10). The builds for Tizen 6.0 and 6.5 to 9 are not tested on a TV yet.
+          - After a TV update to Tizen 10, reinstall with the Tizen 10 file.
           - Install with Apps2Samsung (Developer Mode).
           - HLS transcodes not supported: progressive only.
 
           Source code (GPL-3.0): $SOURCE_URL
 
-          SHA-256 of couchly-$VERSION.tpk: \`$sha\`
+          SHA-256:
+
+          \`\`\`
+          $(cat "$tizen10.sha256" "$tizen65.sha256" "$tizen6.sha256")
+          \`\`\`
           EOF
-          gh release create "$GITHUB_REF_NAME" "$tpk" "$tpk.sha256" \
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
             --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$title" --notes-file notes.md "${flags[@]}"

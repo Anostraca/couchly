@@ -18,6 +18,23 @@ name for a distributed fork). Releases are GitHub releases of this fork, built b
 A TV that had the old `com.edde746.plezy` dev build installs Couchly as a second app: settings, sign-ins and
 downloads do not carry over. Uninstall the old one with `sdb -s <tv>:26101 uninstall com.edde746.plezy`.
 
+## One TPK per TV generation
+
+Samsung's player libraries only work on the Tizen version they were made for, so every release has three
+TPKs with the same app id and version. They differ in the manifest's `api-version` and in the bundled libraries.
+
+| File | `api-version` | Runs on | Tested on a TV |
+|---|---|---|---|
+| `couchly_tizen6-<version>.tpk` | 6.0 | Tizen 6.0 (2021 models) | no |
+| `couchly_tizen6.5_9-<version>.tpk` | 6.5 | Tizen 6.5, 7.0, 8.0, 9.0 | no |
+| `couchly-<version>.tpk` | 10.0 | Tizen 10.0 | S95F |
+
+- The plugin ships byte-identical libraries for 6.5, 7.0, 8.0 and 9.0, so one build covers all four.
+- The Tizen 10 file has no suffix because the Apps2Samsung catalog entry matches `^couchly-.*\.tpk$`.
+- Build locally with `scripts/tizen/build.sh --tizen 6.0|6.5|10.0|all`. It changes `api-version` for the build,
+  puts it back, and checks that the TPK carries the right libraries.
+- A TV that Samsung updates from Tizen 9 to 10 needs the Tizen 10 file installed again.
+
 ## Cut a release
 
 1. Set the TV app version in `tizen/tizen-manifest.xml` (`<manifest ... version="x.y.z">`). It is
@@ -36,7 +53,7 @@ downloads do not carry over. Uninstall the old one with `sdb -s <tv>:26101 unins
    The `couchly-v` prefix keeps these tags apart from upstream's version tags (`3.0.0-beta.9`). Any tag with `-` is a
    prerelease; the part after `-` is ignored for the version check.
 
-`workflow_dispatch` (Actions → Tizen → Run workflow) builds the TPK as an Actions artifact only,
+`workflow_dispatch` (Actions → Tizen → Run workflow) builds the TPKs as Actions artifacts only,
 without a release.
 
 ## What CI does
@@ -46,15 +63,14 @@ without a release.
 2. **Toolchain** on `ubuntu-22.04`, same pins as `scripts/tizen/setup_toolchain.sh`: flutter-tizen
    `3.47.1-tizen.1.1.2`, .NET 8, Tizen SDK 10 CLI with the same package list. flutter-tizen, the pub
    cache and the SDK installer are cached by version.
-3. **Build**: `scripts/tizen/build.sh --release --sign ci`. No log collector. Generated code is
+3. **Build**, one parallel job per TV generation: `scripts/tizen/build.sh --release --sign ci --tizen <version>`. No log collector. Generated code is
    committed, so there is no codegen step: run `scripts/codegen.sh` and commit before tagging.
    The `ci` profile is a throwaway author certificate made in the job (password in a temporary
    gnome-keyring). No Samsung or Apps2Samsung certificate is used.
-4. **Checks**: exactly one TPK in `build/tizen/tpk/`, it contains `tizen-manifest.xml`, and the
-   packaged manifest version is the expected one. Writes `couchly-<version>.tpk` and
-   `couchly-<version>.tpk.sha256`.
-5. **Release** (tags only, the only job with `contents: write`): `gh release create` with those two
-   assets and fixed notes (based on Plezy, not affiliated; Tizen 10 TVs, tested on S95F; install
+4. **Checks**, per job: exactly one TPK in `build/tizen/dist/`, it contains `tizen-manifest.xml`, and the
+   packaged manifest version is the expected one. Writes the TPK and its `.sha256`.
+5. **Release** (tags only, the only job with `contents: write`): `gh release create` with all three
+   TPKs, their checksums and fixed notes (based on Plezy, not affiliated; which file fits which TV; install
    with Apps2Samsung in Developer Mode; progressive transcodes only, no HLS; GPL-3.0 source link).
 
 ## How Apps2Samsung picks it up
@@ -68,4 +84,17 @@ Betas of the same `x.y.z` share one manifest version, so a TV that has `1.1.0-be
 offered `1.1.0-beta.2` as an update. If testers need the update, tag the next beta as
 `couchly-v1.1.1-beta.1` with manifest `1.1.1`.
 
-To get listed, ask the Apps2Samsung maintainers to add this repository once a first release exists.
+The catalog entry is `packages/Anostraca__couchly.json` in
+[tizen-community-packages](https://github.com/Apps2Samsung/tizen-community-packages). To offer all three builds,
+its `assets` need one item per file:
+
+```json
+"assets": [
+  { "match": "^couchly-.*\\.tpk$", "variant": "Tizen 10", "output_name": "Couchly.tpk" },
+  { "match": "^couchly_tizen6[.]5_9-.*\\.tpk$", "variant": "Tizen 6.5 to 9", "output_name": "Couchly-tizen6.5_9.tpk" },
+  { "match": "^couchly_tizen6-.*\\.tpk$", "variant": "Tizen 6: 2021 TVs", "output_name": "Couchly-tizen6.tpk" }
+]
+```
+
+Keep the `variant` labels in this alphabetical order. Apps2Samsung sorts by label and preselects the first build
+that is not too new for the TV, so "Tizen 6.0" would sort before "Tizen 6.5 to 9" and be offered to a Tizen 9 TV.

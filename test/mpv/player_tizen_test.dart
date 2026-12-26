@@ -475,6 +475,24 @@ void main() {
     expect(signals, isNot(contains('load-failed')));
   });
 
+  test('a TPK for another Tizen version throws the typed reason and raises no generic error', () async {
+    final errors = <PlayerError>[];
+    subscriptions.add(player.streams.error.listen(errors.add));
+    api.initError = const avplay.AvplayApiVersionException(apiVersion: '6.5', platformVersion: '10.0');
+    final media = Media('http://plex:32400/library/parts/7/file.mkv');
+
+    await expectLater(player.open(media), throwsA(isA<avplay.AvplayApiVersionException>()));
+    await _settle();
+    expect(errors, isEmpty);
+    expect(api.created, isEmpty);
+
+    // Any other start failure keeps its event.
+    api.initError = StateError('boom');
+    await expectLater(player.open(media), throwsStateError);
+    await _settle();
+    expect(errors.single.cause, PlayerError.playerInitFailed);
+  });
+
   test('a failed create reports a load failure instead of throwing', () async {
     final errors = <PlayerError>[];
     subscriptions.add(player.streams.error.listen(errors.add));

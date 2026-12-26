@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Build the Samsung Tizen TV package (TPK).
 #
-#   scripts/tizen/build.sh                 # signed release TPK (active signing profile)
+#   scripts/tizen/build.sh                 # signed release TPK for Tizen 10 (active signing profile)
+#   scripts/tizen/build.sh --tizen 6.5     # for another TV generation: 6.0, 6.5 (6.5 to 9.0) or 10.0
+#   scripts/tizen/build.sh --tizen all     # all three, one after another
 #   scripts/tizen/build.sh --debug         # debug TPK
 #   scripts/tizen/build.sh --sign plezy-tv # sign with a named certificate profile
 #   scripts/tizen/build.sh --install       # build, then `sdb install` to $PLEZY_TV_HOST
@@ -11,6 +13,10 @@
 # Always passes --dart-define=TIZEN_BUILD=true: flutter-tizen reports
 # Platform.isLinux, and only this define keeps the app off the desktop-Linux
 # paths (libmpv, window_manager, Discord, downloads).
+#
+# One TPK cannot cover every TV: Samsung's player libraries are per api-version
+# (packages/video_player_avplay_plezy/tizen/lib/armel). The manifest in the repo says 10.0; the
+# other builds change it for the build and put it back. Release files land in build/tizen/dist.
 #
 # --install talks to the TV; only pass it when the TV is free to be switched.
 set -euo pipefail
@@ -22,6 +28,7 @@ mode=release
 install=false
 sign_profile=""
 collector=""
+tizen=10.0
 extra=()
 
 while [ $# -gt 0 ]; do
@@ -34,6 +41,10 @@ while [ $# -gt 0 ]; do
       sign_profile="${2:?--sign needs a certificate profile name}"
       shift
       ;;
+    --tizen)
+      tizen="${2:?--tizen needs 6.0, 6.5, 10.0 or all}"
+      shift
+      ;;
     --collector)
       collector="${2:?--collector needs a URL such as http://192.168.1.80:8765}"
       shift
@@ -44,7 +55,7 @@ while [ $# -gt 0 ]; do
       break
       ;;
     -h | --help)
-      sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -54,6 +65,19 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+
+case "$tizen" in
+  6.0 | 6.5 | 10.0) api_versions=("$tizen") ;;
+  all) api_versions=(6.0 6.5 10.0) ;;
+  *)
+    echo "No build for Tizen $tizen: use 6.0, 6.5 (6.5 to 9.0), 10.0 or all." >&2
+    exit 2
+    ;;
+esac
+if [ "$install" = true ] && [ "$tizen" = all ]; then
+  echo "--install needs one --tizen version, the TV's own." >&2
+  exit 2
+fi
 
 # Use the isolated toolchain when it is not active yet (see scripts/tizen/env.sh).
 if ! command -v flutter-tizen >/dev/null 2>&1; then
@@ -89,16 +113,60 @@ args=(build tpk --device-profile tv --target-arch arm "--$mode" "${defines[@]}")
 [ -n "$sign_profile" ] && args+=(--security-profile "$sign_profile")
 args+=("${extra[@]+"${extra[@]}"}")
 
-echo "+ flutter-tizen ${args[*]}"
-flutter-tizen "${args[@]}"
-
-package_id="$(sed -n 's/.*<manifest[^>]* package="\([^"]*\)".*/\1/p' tizen/tizen-manifest.xml)"
+manifest=tizen/tizen-manifest.xml
+package_id="$(sed -n 's/.*<manifest[^>]* package="\([^"]*\)".*/\1/p' "$manifest")"
 tpk="$ROOT/build/tizen/tpk/$package_id-$manifest_version.tpk"
-if [ ! -f "$tpk" ]; then
-  echo "Build finished but $tpk is missing." >&2
-  exit 1
-fi
-echo "TPK: $tpk ($(du -h "$tpk" | cut -f1))"
+dist="$ROOT/build/tizen/dist"
+# flutter-tizen has one embedder for Tizen 6.0 and one for 6.5 and later.
+embedders="$(dirname "$(command -v flutter-tizen)")/../flutter/bin/cache/artifacts/engine/tizen-arm"
+mkdir -p "$dist"
+
+set_api_version() {
+  local edited
+  edited="$(sed "s/\(<manifest[^>]* api-version=\"\)[^\"]*/\1$1/" "$manifest")"
+  printf '%s\n' "$edited" > "$manifest"
+}
+repo_api="$(sed -n 's/.*<manifest[^>]* api-version="\([^"]*\)".*/\1/p' "$manifest")"
+trap 'set_api_version "$repo_api"' EXIT
+
+for api in "${api_versions[@]}"; do
+  # Release file names. The Apps2Samsung catalog matches them, see docs/tizen-port/RELEASE.md.
+  case "$api" in
+    6.0) asset="couchly_tizen6-$manifest_version.tpk" embedder=6.0 ;;
+    6.5) asset="couchly_tizen6.5_9-$manifest_version.tpk" embedder=6.5 ;;
+    10.0) asset="couchly-$manifest_version.tpk" embedder=6.5 ;;
+  esac
+  set_api_version "$api"
+
+  echo "+ flutter-tizen ${args[*]} (api-version $api)"
+  rm -f "$tpk" "$dist/$asset"
+  # The .NET build copies by timestamp and the embedder has the same one for every api-version, so
+  # a leftover from the previous build would be packaged.
+  rm -rf tizen/bin tizen/obj
+  flutter-tizen "${args[@]}"
+  if [ ! -f "$tpk" ]; then
+    echo "Build finished but $tpk is missing." >&2
+    exit 1
+  fi
+
+  # A mix-up here installs fine and fails only on the TV.
+  packaged_api="$(unzip -p "$tpk" tizen-manifest.xml | sed -n 's/.*<manifest[^>]* api-version="\([^"]*\)".*/\1/p')"
+  if [ "$packaged_api" != "$api" ]; then
+    echo "$tpk has api-version '$packaged_api', expected $api." >&2
+    exit 1
+  fi
+  for lib in "packages/video_player_avplay_plezy/tizen/lib/armel/$api"/*.so "$embedders/$embedder/libflutter_tizen_tv.so"; do
+    name="$(basename "$lib")"
+    [ "$name" = libflutter_tizen_tv.so ] && name=libflutter_tizen.so
+    if ! unzip -p "$tpk" "lib/$name" | cmp -s - "$lib"; then
+      echo "$tpk does not carry the Tizen $api copy of $name." >&2
+      exit 1
+    fi
+  done
+
+  cp "$tpk" "$dist/$asset"
+  echo "TPK: $dist/$asset ($(du -h "$dist/$asset" | cut -f1))"
+done
 
 if [ "$install" = true ]; then
   host="${PLEZY_TV_HOST:?set PLEZY_TV_HOST to the TV address}"

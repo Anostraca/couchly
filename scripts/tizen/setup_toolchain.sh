@@ -21,9 +21,10 @@ H="$PLEZY_TIZEN_HOME"
 DL="$H/downloads"
 SDK_INSTALLER="web-cli_Tizen_SDK_10.0_macos-64.bin"
 SDK_URL="https://download.tizen.org/sdk/Installer/tizen-sdk_10.0/$SDK_INSTALLER"
-# TIZEN-10.0-NativeAppDevelopment-CLI provides the Tizen 10 rootstrap that native (C++) plugin builds need.
-SDK_PACKAGES=(NativeToolchain-Gcc-9.2 IOT-Headed-6.0-NativeAppDevelopment TIZEN-10.0-NativeAppDevelopment-CLI
-  cert-add-on TV-SAMSUNG-Extension-Tools)
+# The *-NativeAppDevelopment packages provide the rootstraps that native (C++) plugin builds need, one per
+# api-version that scripts/tizen/build.sh builds.
+SDK_PACKAGES=(NativeToolchain-Gcc-9.2 IOT-Headed-6.0-NativeAppDevelopment IOT-Headed-6.5-NativeAppDevelopment-CLI
+  TIZEN-10.0-NativeAppDevelopment-CLI cert-add-on TV-SAMSUNG-Extension-Tools)
 A2S_CERT_DIR="$HOME/Library/Application Support/Apps2Samsung/Certificate/Jelly2Sams - Public"
 
 log() { printf '\n== %s\n' "$*"; }

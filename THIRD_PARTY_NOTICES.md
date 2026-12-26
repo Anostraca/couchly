@@ -8,7 +8,7 @@ The Tizen package (TPK) also ships these prebuilt binaries that are not built fr
 
 ## Samsung PlusPlayer libraries (video_player_avplay)
 
-- **Where:** `packages/video_player_avplay_plezy/tizen/lib/armel/10.0/*.so` (`libplusplayer*`, `libdash*`,
+- **Where:** `packages/video_player_avplay_plezy/tizen/lib/armel/{6.0,6.5,10.0}/*.so`, one set per TPK (`libplusplayer*`, `libdash*`,
   `libhls.so`, `libgst*`, `libavcodec_common.so`, `libavformat_mm*.so`, `libavutil_common.so`,
   `libtracksource_tvplus.so`, `libslive-jsoncpp.so`) and `packages/video_player_avplay_plezy/tizen/lib/armel/libftpw_video_player_avplay.so`.
 - **From:** the `video_player_avplay` plugin 0.8.24 of [flutter-tizen/plugins](https://github.com/flutter-tizen/plugins/tree/main/packages/video_player_avplay)

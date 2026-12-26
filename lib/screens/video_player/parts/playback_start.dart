@@ -375,9 +375,10 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
       if (attempt.isCurrent && mounted) {
         // The init sentinel carries no prose — the UI owns the wording.
         _reportStartFailure(
-          e is PlayerInitializationException
-              ? t.messages.playbackFailed
-              : t.messages.playbackFailedDetail(error: _redactPlayerError(e.toString())),
+          tizenWrongBuildLabel(e) ??
+              (e is PlayerInitializationException
+                  ? t.messages.playbackFailed
+                  : t.messages.playbackFailedDetail(error: _redactPlayerError(e.toString()))),
           primaryMediaOpened: primaryMediaOpened,
         );
       }

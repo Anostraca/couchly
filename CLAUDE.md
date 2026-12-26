@@ -115,7 +115,7 @@ pending. Upstream merge guide: `docs/tizen-port/UPSTREAM.md`; Samsung capability
   `lib/widgets/brand_logo.dart`. Scheme `couchly://`, trackers and log upload removed on Tizen. Merge notes:
   `docs/tizen-port/UPSTREAM.md`; releases: `docs/tizen-port/RELEASE.md`.
 - Runner: `tizen/` (.NET, app id `io.github.anostraca.couchly`, label Couchly, manifest version 1.0.0 independent of
-  pubspec, api-version 10.0, profile tv). `Runner.csproj` drops
+  pubspec, api-version 10.0 swapped per build, profile tv). `Runner.csproj` drops
   the hard-float sqlite3 from the TPK and maps drift to the TV's `libsqlite3.so.0`. `App.cs` sets the pixel
   ratio to width ÷ 960.
 - Player: `lib/mpv/player/platform/player_tizen.dart` (+ `tizen/avplay_*.dart`) speaks the mpv event
@@ -148,10 +148,13 @@ pending. Upstream merge guide: `docs/tizen-port/UPSTREAM.md`; Samsung capability
   GCC 14.2 binutils also need x86_64 zstd/gettext: `scripts/tizen/sdk_x86_64_libs.sh` (run by setup).
 - Build the app with `scripts/tizen/build.sh --release` from a worktree outside Synology (e.g.
   `~/.plezy-tizen/wt/integration`) so `build/` does not sync.
+- Three TPKs per release: `build.sh --tizen 6.0|6.5|10.0|all` → `build/tizen/dist/couchly_tizen6-*`,
+  `couchly_tizen6.5_9-*` (Tizen 6.5 to 9), `couchly-*` (Tizen 10, default). Only Tizen 10 is tested on a TV. Local builds
+  run one after another: flutter-tizen compiles plugins in place in the shared pub cache. See `docs/tizen-port/RELEASE.md`.
 - TV: QE65S95FATXXH at 192.168.1.196, Tizen 10.0, profile `tv`, **armv7 32-bit**. Build with
   `flutter-tizen build tpk --device-profile tv --target-arch arm --release`. Signing profile
   `plezy-tv` (Samsung public certificate from Apps2Samsung, valid to 2027-06, DUID-bound).
-  TPK: `build/tizen/tpk/io.github.anostraca.couchly-<version>.tpk`. Install:
+  TPK: `build/tizen/dist/couchly-<version>.tpk`. Install:
   `sdb -s $PLEZY_TV_HOST:26101 install <tpk>` (or `scripts/tizen/build.sh --install`); launch:
   `tizen run -p io.github.anostraca.couchly -t <target name from sdb devices>`. The old dev build
   `com.edde746.plezy` is a separate app (`sdb -s $PLEZY_TV_HOST:26101 uninstall com.edde746.plezy`).

@@ -21,11 +21,11 @@ Then check the [new Linux paths](#after-every-merge) below before opening the PR
 
 | Path | What |
 |---|---|
-| `tizen/` | .NET runner: `tizen-manifest.xml` (api-version 10.0, profile tv, privileges), `App.cs` (UI pixel ratio), `Runner.csproj` (system SQLite swap), launcher icon |
+| `tizen/` | .NET runner: `tizen-manifest.xml` (api-version 10.0, swapped by `build.sh` for older TVs; profile tv, privileges), `App.cs` (UI pixel ratio), `Runner.csproj` (system SQLite swap), launcher icon |
 | `lib/focus/tizen_remote_keys.dart` | Remote key normalisation (installed from `main()`) |
 | `lib/utils/tizen_device_info.dart` | Model and OS version via `device_info_plus_tizen` |
 | `scripts/tizen/` | Toolchain (`setup_toolchain.sh`, `env.sh`) and `build.sh` |
-| `.github/workflows/tizen.yml` | Manual TPK build |
+| `.github/workflows/tizen.yml` | TPK builds (one per TV generation) and releases |
 | `docs/tizen-port/` | Proposal, plan, this file |
 | `test/tizen/`, `test/focus/tizen_remote_keys_test.dart` | Guards for the Tizen bypasses |
 
