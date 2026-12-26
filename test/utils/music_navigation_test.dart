@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plezy/i18n/strings.g.dart';
@@ -6,6 +8,7 @@ import 'package:plezy/media/media_item.dart';
 import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/services/music/music_playback_service.dart';
 import 'package:plezy/services/playback_initialization_types.dart';
+import 'package:plezy/services/playback_launch_observer.dart';
 import 'package:plezy/utils/music_navigation.dart';
 import 'package:provider/provider.dart';
 
@@ -26,6 +29,31 @@ class _OutcomeMusicService extends StubMusicPlaybackService {
   Future<InstantMixOutcome> playInstantMix(MediaItem seed) async {
     if (error != null) throw error!;
     return outcome!;
+  }
+}
+
+/// Ends the queue when its first track fails, like the real service does for
+/// a single track.
+class _FailedStartMusicService extends StubMusicPlaybackService {
+  _FailedStartMusicService(this.error);
+
+  final Object? error;
+  final StreamController<Object> _errors = StreamController<Object>.broadcast();
+
+  @override
+  Stream<Object> get errors => _errors.stream;
+
+  @override
+  Future<void> playFromList({
+    required List<MediaItem> tracks,
+    MediaItem? startTrack,
+    required MusicPlayContext playContext,
+    bool shuffle = false,
+    Duration? initialPosition,
+    bool offline = false,
+    PlaybackLaunchObserver? launchObserver,
+  }) async {
+    if (error != null) _errors.add(error!);
   }
 }
 
@@ -53,6 +81,30 @@ void main() {
   }
 
   final seed = testMediaItem(id: 'track-1', backend: MediaBackend.plex, kind: MediaKind.track);
+
+  Future<void> play(BuildContext context) => playTracks(
+    context,
+    tracks: [seed],
+    playContext: const MusicPlayContext(title: '', kind: MusicPlayContextKind.tracks),
+  );
+
+  testWidgets('a track that cannot start says why', (tester) async {
+    final context = await pumpWithService(tester, _FailedStartMusicService(PlaybackException('Wrong build')));
+
+    await play(context);
+    await tester.pump();
+
+    expect(find.text(t.messages.errorLoading(error: 'Wrong build')), findsOneWidget);
+  });
+
+  testWidgets('a track that starts shows no snackbar', (tester) async {
+    final context = await pumpWithService(tester, _FailedStartMusicService(null));
+
+    await play(context);
+    await tester.pump();
+
+    expect(find.byType(SnackBar), findsNothing);
+  });
 
   testWidgets('a thrown fetch failure surfaces the generic instant mix snackbar', (tester) async {
     final context = await pumpWithService(tester, _OutcomeMusicService(error: StateError('boom')));

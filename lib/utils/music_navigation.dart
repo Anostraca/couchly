@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../media/media_item.dart';
 import '../media/media_playlist.dart';
 import '../media/media_server_client.dart';
+import '../mpv/mpv.dart';
 import '../navigation/profile_navigation_scope.dart';
 import '../screens/music/album_detail_screen.dart';
 import '../screens/music/artist_detail_screen.dart';
@@ -16,6 +19,7 @@ import '../theme/mono_motion.dart';
 import '../theme/mono_tokens.dart';
 import '../i18n/strings.g.dart';
 import 'app_logger.dart';
+import 'error_message_utils.dart';
 import 'platform_detector.dart';
 import 'provider_extensions.dart';
 import 'snackbar_helper.dart';
@@ -113,7 +117,24 @@ void _autoOpenNowPlayingOnTv(BuildContext context) {
   });
 }
 
+/// Snackbar for an error from [MusicPlaybackService.errors].
+///
+/// The init sentinel deliberately carries no prose, so `toString()` would put
+/// its class name in front of the user; it gets the same localized copy the
+/// video player shows.
+void showMusicPlaybackError(BuildContext context, Object error) {
+  showErrorSnackBar(
+    context,
+    error is PlayerInitializationException
+        ? t.messages.playbackFailed
+        : t.messages.errorLoading(error: localizedErrorReason(error)),
+  );
+}
+
 /// Start playback of [tracks] via the session [MusicPlaybackService].
+///
+/// Reports a failed first open here: the now-playing screen, which reports
+/// later ones, is usually not open yet and never opens for a queue that ended.
 Future<void> playTracks(
   BuildContext context, {
   required List<MediaItem> tracks,
@@ -121,13 +142,17 @@ Future<void> playTracks(
   required MusicPlayContext playContext,
   bool shuffle = false,
 }) async {
-  await context.read<MusicPlaybackService>().playFromList(
-    tracks: tracks,
-    startTrack: startTrack,
-    playContext: playContext,
-    shuffle: shuffle,
-  );
-  if (context.mounted) _autoOpenNowPlayingOnTv(context);
+  final service = context.read<MusicPlaybackService>();
+  Object? startError;
+  final errors = service.errors.listen((error) => startError ??= error);
+  try {
+    await service.playFromList(tracks: tracks, startTrack: startTrack, playContext: playContext, shuffle: shuffle);
+  } finally {
+    unawaited(errors.cancel());
+  }
+  if (!context.mounted) return;
+  if (startError case final error?) showMusicPlaybackError(context, error);
+  _autoOpenNowPlayingOnTv(context);
 }
 
 /// Fetch a track list with [fetch], then play it — the shape every music

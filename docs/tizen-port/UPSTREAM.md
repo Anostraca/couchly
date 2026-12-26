@@ -50,6 +50,8 @@ Each is a one- or two-line guard; re-apply it if upstream rewrote the surroundin
   `logs_screen.dart`; mpv config and shader scope hidden in `playback_settings_screen.dart`.
 - `lib/services/update_service.dart` (repository and tag prefix) and `lib/utils/update_dialog.dart` (TV-Store button
   instead of the release page).
+- `lib/utils/music_navigation.dart` and `now_playing_screen.dart` (all platforms): `playTracks` reports a track that
+  fails to start.
 
 ## Couchly branding (Tizen only)
 
