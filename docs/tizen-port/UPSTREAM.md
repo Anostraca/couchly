@@ -52,6 +52,8 @@ Each is a one- or two-line guard; re-apply it if upstream rewrote the surroundin
   instead of the release page).
 - `lib/utils/music_navigation.dart` and `now_playing_screen.dart` (all platforms): `playTracks` reports a track that
   fails to start.
+- `lib/utils/endpoint_race.dart` and `plex_client/parts/live_tv.dart` (all platforms): addresses that lose the race log
+  a warning only when none answers; a 403 from `/livetv/dvrs` means no DVRs.
 
 ## Couchly branding (Tizen only)
 

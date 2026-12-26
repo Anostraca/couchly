@@ -172,7 +172,10 @@ mixin _PlexLiveTvClientMethods on _PlexClientInternals implements LiveTvSupport,
   /// Get all DVR devices configured on this server
   @override
   Future<List<LiveTvDvr>> fetchDvrs() async {
-    return _wrapListApiCall<LiveTvDvr>(() => _http.get('/livetv/dvrs'), (response) {
+    final response = await _http.get('/livetv/dvrs');
+    // A server shared without Live TV access: no DVRs for this account, not a failure.
+    if (response.statusCode == 403) return const [];
+    return _wrapListApiCall<LiveTvDvr>(() async => response, (response) {
       final container = _getMediaContainer(response);
       if (container != null && container['Dvr'] != null) {
         final rootMappings = container['ChannelMapping'];

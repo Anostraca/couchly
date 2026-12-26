@@ -232,6 +232,10 @@ Future<({C candidate, R result})?> _raceFirstSuccess<C, R>({
   // (but within its probe timeout) still wins.
   ({C candidate, R result, int tier})? held;
 
+  // Losing candidates are normal (a shared server's LAN address never answers
+  // from here), so they only matter when no candidate wins.
+  final failures = <Map<String, Object?>>[];
+
   bool lowerTierPending(int tier) {
     for (final entry in pendingByTier.entries) {
       if (entry.key < tier && entry.value > 0) return true;
@@ -259,6 +263,7 @@ Future<({C candidate, R result})?> _raceFirstSuccess<C, R>({
       return;
     }
     if (pendingByTier.values.every((count) => count == 0)) {
+      if (failures.isNotEmpty) appLogger.w('$label: no endpoint answered', error: failures);
       completer.complete(null);
     }
   }
@@ -277,13 +282,12 @@ Future<({C candidate, R result})?> _raceFirstSuccess<C, R>({
 
             if (!isSuccess(result)) {
               final failureFields = failureLogFields?.call(candidate, result);
-              appLogger.w(
-                '$label endpoint candidate failed',
-                error: {
-                  'type': displayTypeOf?.call(candidate),
-                  if (failureFields != null) ..._sanitizeEndpointFields(failureFields, urlOf(candidate)),
-                },
-              );
+              final failure = {
+                'type': displayTypeOf?.call(candidate),
+                if (failureFields != null) ..._sanitizeEndpointFields(failureFields, urlOf(candidate)),
+              };
+              failures.add(failure);
+              appLogger.d('$label endpoint candidate failed', error: failure);
               settle();
               return;
             }

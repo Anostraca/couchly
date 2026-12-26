@@ -66,6 +66,20 @@ void main() {
     expect(requests.single.path, '/livetv/dvrs');
   });
 
+  test('a Plex server shared without Live TV access has no DVRs', () async {
+    final client = plexClient(MockClient((_) async => http.Response('', 403)));
+    addTearDown(client.close);
+
+    expect(await client.liveTvDvr!.fetchDvrs(), isEmpty);
+  });
+
+  test('a failing Plex server still reports the DVR error', () async {
+    final client = plexClient(MockClient((_) async => http.Response('', 500)));
+    addTearDown(client.close);
+
+    await expectLater(client.liveTvDvr!.fetchDvrs(), throwsA(anything));
+  });
+
   test('Jellyfin exposes a DVR adapter that preserves the synthesized server identity', () async {
     final client = jellyfinClient(MockClient((_) async => fail('DVR adapter access must not issue a request')));
     addTearDown(client.close);

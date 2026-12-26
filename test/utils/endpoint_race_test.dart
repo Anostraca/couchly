@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logger/logger.dart' show Level;
 import 'package:plezy/utils/app_logger.dart';
 import 'package:plezy/utils/endpoint_race.dart';
 import 'package:plezy/utils/log_redaction_manager.dart';
@@ -64,6 +65,18 @@ void main() {
       expect(field, isNot(contains('preferred-race-canary.invalid')));
       expect(field, isNot(contains('private-race-path')));
     }
+  });
+
+  test('a losing candidate is a warning only when none answers', () async {
+    Iterable<String> warnings() =>
+        MemoryLogOutput.getLogs().where((entry) => entry.level == Level.warning).map((entry) => entry.message);
+
+    Future<_Result> wanOnly(String url) async => (url: url, ok: url == 'wan');
+    await race(candidates: const ['lan', 'wan'], probe: wanOnly, measure: wanOnly).toList();
+    expect(warnings(), isEmpty);
+
+    await race(candidates: const ['lan', 'wan'], probe: (url) async => (url: url, ok: false)).toList();
+    expect(warnings(), ['test: no endpoint answered']);
   });
 
   test('candidate failure diagnostics sanitize endpoint-bearing fields', () async {
