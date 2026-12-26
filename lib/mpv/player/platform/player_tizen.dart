@@ -33,7 +33,18 @@ import 'tizen/avplay_bridge.dart';
 class PlayerTizen extends PlayerBase
     with VideoRectSupport, VideoHoleSupport
     implements PlayerSubtitleTextSource, PlayerSubtitleVisibilitySource {
-  PlayerTizen({AvplayApi? api}) : _bridge = AvplayBridge(api: api);
+  /// [rebuildsLostStream]: see [AvplayBridge.rebuildsLostStream].
+  PlayerTizen({
+    AvplayApi? api,
+    bool rebuildsLostStream = true,
+    Duration resumeStallTimeout = const Duration(seconds: 15),
+    Duration idleStreamAfter = const Duration(minutes: 5),
+  }) : _bridge = AvplayBridge(
+         api: api,
+         rebuildsLostStream: rebuildsLostStream,
+         resumeStallTimeout: resumeStallTimeout,
+         idleStreamAfter: idleStreamAfter,
+       );
 
   final AvplayBridge _bridge;
 

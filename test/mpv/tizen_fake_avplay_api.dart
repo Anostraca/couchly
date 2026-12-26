@@ -12,6 +12,7 @@ class FakeAvplayApi implements AvplayApi {
   int _nextId = 1;
   Object? initError;
   Object? createError;
+  Object? playError;
   Duration nativePosition = Duration.zero;
   Completer<void>? seekGate;
 
@@ -85,7 +86,10 @@ class FakeAvplayApi implements AvplayApi {
   }
 
   @override
-  Future<void> play(int playerId) async => calls.add('play');
+  Future<void> play(int playerId) async {
+    calls.add('play');
+    if (playError != null) throw playError!;
+  }
 
   @override
   Future<void> pause(int playerId) async => calls.add('pause');

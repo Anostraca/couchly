@@ -327,6 +327,152 @@ void main() {
     });
   });
 
+  // An end of file short of the duration makes the player screen rebuild the
+  // stream in place (SpuriousEofRecovery).
+  group('a stream that dies after playback started ends the file short of its duration', () {
+    final connectionFailed = PlatformException(code: 'x', message: 'Error: Streaming connection failed');
+    late List<PlayerError> errors;
+
+    setUp(() {
+      errors = [];
+      subscriptions.add(player.streams.error.listen(errors.add));
+      api.nativePosition = const Duration(minutes: 20);
+    });
+
+    void expectLost(int id, {Duration at = const Duration(minutes: 20)}) {
+      expect(signals, contains('completed:true'));
+      expect(signals, isNot(contains('load-failed')));
+      expect(errors, isEmpty);
+      expect(player.currentPosition, at);
+      expect(api.calls, contains('dispose:$id'));
+    }
+
+    test('while playing', () async {
+      final id = await openAndLoad();
+      api.emitError(id, connectionFailed);
+      await _settle();
+      expectLost(id);
+    });
+
+    test('while paused, only once play is pressed', () async {
+      final id = await openAndLoad();
+      await player.pause();
+      api.emitError(id, connectionFailed);
+      await _settle();
+      expect(signals, isNot(contains('completed:true')));
+      expect(api.calls, isNot(contains('dispose:$id')), reason: 'the paused picture stays');
+
+      await player.play();
+      await _settle();
+      expectLost(id);
+    });
+
+    test('while paused, at the target of a seek', () async {
+      final id = await openAndLoad();
+      await player.pause();
+      api.emitError(id, connectionFailed);
+      await _settle();
+
+      await player.seek(const Duration(minutes: 30));
+      await _settle();
+      expectLost(id, at: const Duration(minutes: 30));
+    });
+
+    test('when the player refuses to resume', () async {
+      final id = await openAndLoad();
+      await player.pause();
+      api.playError = PlatformException(code: 'Play', message: 'Player play failed');
+      await player.play();
+      await _settle();
+      expectLost(id);
+    });
+
+    test('but music, which nothing rebuilds, gets the error instead of a finished track', () async {
+      await player.dispose();
+      player = PlayerTizen(api: api, rebuildsLostStream: false);
+      signals.clear();
+      subscriptions.addAll([
+        player.streams.error.listen(errors.add),
+        player.streams.completed.listen((c) => signals.add('completed:$c')),
+      ]);
+      final id = await openAndLoad();
+      api.emitError(id, connectionFailed);
+      await _settle();
+      expect(errors, hasLength(1));
+      expect(signals, isNot(contains('completed:true')));
+    });
+
+    test('but an error of a live stream still fails it', () async {
+      await player.open(Media('http://plex/live.ts'), isLive: true);
+      await _settle();
+      final id = api.lastPlayerId;
+      api.emit(id, _initialized());
+      await _settle();
+      api.emitError(id, connectionFailed);
+      await _settle();
+      expect(signals, contains('load-failed'));
+      expect(errors, hasLength(1));
+    });
+  });
+
+  group('a resumed file that stops moving', () {
+    /// Whether a file paused for 300 ms, playing for [playsFor] after that and
+    /// then standing still, ended by itself.
+    Future<bool> endsAfterResume({required Duration playsFor, required Duration idleStreamAfter}) async {
+      await player.dispose();
+      player = PlayerTizen(
+        api: api,
+        resumeStallTimeout: const Duration(milliseconds: 600),
+        idleStreamAfter: idleStreamAfter,
+      );
+      subscriptions.add(player.streams.completed.listen((c) => signals.add('completed:$c')));
+      api.nativePosition = const Duration(minutes: 20);
+      await openAndLoad();
+      await player.pause();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await player.play();
+      final playing = Stopwatch()..start();
+      while (playing.elapsed < playsFor) {
+        api.nativePosition += const Duration(milliseconds: 100);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(signals, isNot(contains('completed:true')), reason: 'it is moving');
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 1600));
+      return signals.contains('completed:true');
+    }
+
+    const longPause = Duration(milliseconds: 200);
+    const shortPause = Duration(minutes: 5);
+
+    test('ends when it never moves', () async {
+      expect(await endsAfterResume(playsFor: Duration.zero, idleStreamAfter: shortPause), isTrue);
+    });
+
+    test('ends after a long pause also once the buffer has played out', () async {
+      expect(await endsAfterResume(playsFor: const Duration(milliseconds: 1500), idleStreamAfter: longPause), isTrue);
+    });
+
+    test('may buffer as long as it needs after a short pause', () async {
+      expect(await endsAfterResume(playsFor: const Duration(milliseconds: 1500), idleStreamAfter: shortPause), isFalse);
+    });
+  });
+
+  test('a pause never ends a file, however long', () async {
+    await player.dispose();
+    player = PlayerTizen(
+      api: api,
+      resumeStallTimeout: const Duration(milliseconds: 300),
+      idleStreamAfter: Duration.zero,
+    );
+    subscriptions.add(player.streams.completed.listen((c) => signals.add('completed:$c')));
+    await openAndLoad();
+    await player.pause();
+    await player.play();
+    await player.pause();
+    await Future<void>.delayed(const Duration(milliseconds: 1000));
+    expect(signals, isNot(contains('completed:true')));
+  });
+
   test('sub-visibility is readable and reported as it changes', () async {
     final visibility = <bool>[];
     subscriptions.add(player.tizenSubtitleVisibility.listen(visibility.add));

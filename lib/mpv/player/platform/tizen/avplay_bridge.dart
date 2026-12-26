@@ -27,8 +27,13 @@ import 'avplay_transcode_seek.dart';
 /// player with one on the stream restarted at the target, and positions are
 /// reported in media time (stream offset + stream position) throughout.
 class AvplayBridge {
-  AvplayBridge({AvplayApi? api, this.positionInterval = const Duration(milliseconds: 250)})
-    : _api = api ?? PluginAvplayApi.shared;
+  AvplayBridge({
+    AvplayApi? api,
+    this.positionInterval = const Duration(milliseconds: 250),
+    this.rebuildsLostStream = true,
+    this.resumeStallTimeout = const Duration(seconds: 15),
+    this.idleStreamAfter = const Duration(minutes: 5),
+  }) : _api = api ?? PluginAvplayApi.shared;
 
   static const String channelName = 'com.plezy/avplay_player';
 
@@ -44,6 +49,19 @@ class AvplayBridge {
 
   /// How often the playing position is read; AVPlay has no position events.
   final Duration positionInterval;
+
+  /// Whether the owner rebuilds a stream that died mid-file. The video player
+  /// screen does; the music service would count the track as played to its end,
+  /// so there a dead stream stays an error.
+  final bool rebuildsLostStream;
+
+  /// How long a resumed file may stand still before its stream counts as dead.
+  final Duration resumeStallTimeout;
+
+  /// A pause this long may have cost the file its connection (a Plex server
+  /// was measured to keep an idle stream for 6 minutes, but not for 12). What
+  /// is buffered still plays, so the file is watched for a stall from then on.
+  final Duration idleStreamAfter;
 
   late final MethodChannel methodChannel = _BridgeMethodChannel(channelName, _handle);
   late final EventChannel eventChannel = _BridgeEventChannel('$channelName/events', () => _events.stream);
@@ -79,6 +97,7 @@ class AvplayBridge {
   int? _playerId;
   StreamSubscription<avplay.VideoEvent>? _eventSubscription;
   Timer? _positionTimer;
+  Timer? _resumeWatchdog;
   bool _polling = false;
 
   // Native seeks still waiting for AVPlay's `seekCompleted`. While one is in
@@ -96,6 +115,12 @@ class AvplayBridge {
   bool _loaded = false;
   bool _ended = false;
   bool _failed = false;
+  // When playback last stopped, and whether this native player's connection
+  // stood idle for [idleStreamAfter] since.
+  DateTime? _pausedAt;
+  bool _idleStream = false;
+  // The stream died while paused; the next play or seek reports it.
+  bool _streamLost = false;
   bool _firstFrameReported = false;
   bool _wantPlay = true;
   bool? _playing;
@@ -352,6 +377,7 @@ class AvplayBridge {
     _sessionActive = false;
     _ended = false;
     _failed = false;
+    _streamLost = false;
     _firstFrameReported = false;
     _playing = null;
     _pendingSeekMs = null;
@@ -381,6 +407,10 @@ class AvplayBridge {
     _loaded = false;
     _positionTimer?.cancel();
     _positionTimer = null;
+    _resumeWatchdog?.cancel();
+    _resumeWatchdog = null;
+    _pausedAt = null;
+    _idleStream = false;
     _clearSubtitle();
     await cancelled;
     if (playerId != null) await _disposeNative(playerId);
@@ -440,6 +470,30 @@ class AvplayBridge {
     unawaited(_releaseNative());
   }
 
+  /// The stream of a file that was playing is gone: a server or router drops a
+  /// connection that stood idle through a long pause. mpv reports that as an
+  /// end of file short of the duration, and the player screen then rebuilds
+  /// the stream at the same position (`SpuriousEofRecovery`). A paused file
+  /// waits for the next play or seek, so nothing is rebuilt for an empty room.
+  void _loseStream(String message) {
+    appLogger.w('[AVPlay] stream lost: $message');
+    _streamLost = true;
+    if (_wantPlay) _reportStreamLost();
+  }
+
+  void _reportStreamLost() {
+    _generation++;
+    _streamLost = false;
+    _ended = true;
+    _playing = false;
+    unawaited(_releaseNative());
+    _emitEndOfFile();
+  }
+
+  /// Whether an error or a stall now means a lost stream, not a file that
+  /// cannot be played. Live TV has its own retries.
+  bool get _canLoseStream => rebuildsLostStream && _firstFrameReported && !_restarting && !_ended && !_isLive;
+
   static String _describeError(Object error) => switch (error) {
     PlatformException(:final message?, :final code) => message.isEmpty ? code : message,
     PlatformException(:final code) => code,
@@ -483,6 +537,10 @@ class AvplayBridge {
     if (message.contains('Not supported subtitle')) {
       appLogger.w('[AVPlay] $message');
       _emitLog('warn', message);
+      return;
+    }
+    if (_canLoseStream && !message.toLowerCase().contains('not supported')) {
+      _loseStream(message);
       return;
     }
     // Everything else, including "Not supported audio codec but video can be
@@ -555,7 +613,12 @@ class AvplayBridge {
   Future<void> _startPlayback(int generation, int playerId) async {
     if (generation != _generation || _ended) return;
     final ok = await _guard(() => _api.play(playerId));
-    if (!ok || generation != _generation) return;
+    if (generation != _generation) return;
+    if (!ok) {
+      // AVPlay may refuse a play during a seek; the stream is fine then.
+      if (_canLoseStream && _wantPlay && !_seekInFlight) _loseStream('resume refused');
+      return;
+    }
     _setPlaying(true);
     // PlusPlayer only accepts volume once playing.
     if (_volume != 100) await _guard(() => _api.setVolume(playerId, _volume / 100));
@@ -574,6 +637,10 @@ class AvplayBridge {
     _positionTimer = null;
     _playing = false;
     _clearSubtitle();
+    _emitEndOfFile();
+  }
+
+  void _emitEndOfFile() {
     _emitProperty('paused-for-cache', false);
     _emitProperty('pause', true);
     _emitProperty('eof-reached', true);
@@ -583,6 +650,7 @@ class AvplayBridge {
   void _setPlaying(bool playing) {
     if (_playing == playing) return;
     _playing = playing;
+    if (!playing) _pausedAt = DateTime.now();
     _emitProperty('pause', !playing);
   }
 
@@ -634,9 +702,32 @@ class AvplayBridge {
 
   Future<void> _play() async {
     _wantPlay = true;
+    if (_streamLost) {
+      _reportStreamLost();
+      return;
+    }
     final playerId = _playerId;
     if (playerId == null || !_loaded || _ended) return;
+    final pausedAt = _pausedAt;
+    _pausedAt = null;
+    if (pausedAt != null && DateTime.now().difference(pausedAt) >= idleStreamAfter) _idleStream = true;
+    _watchForStall(_generation);
     await _startPlayback(_generation, playerId);
+  }
+
+  /// A dead connection does not always raise an error: AVPlay can accept the
+  /// play and never move, or play what it has buffered and then stop.
+  void _watchForStall(int generation) {
+    final fromMs = _lastPositionMs;
+    _resumeWatchdog?.cancel();
+    _resumeWatchdog = Timer(resumeStallTimeout, () {
+      if (generation != _generation || !_wantPlay || !_canLoseStream) return;
+      if (_lastPositionMs == fromMs && !_seekInFlight) {
+        _loseStream('not moving for ${resumeStallTimeout.inSeconds}s');
+      } else if (_idleStream) {
+        _watchForStall(generation);
+      }
+    });
   }
 
   Future<void> _pause() async {
@@ -651,6 +742,12 @@ class AvplayBridge {
   /// `COMMAND_FAILED`, which [PlayerBase.runSeek] treats as a rejected seek.
   /// A server transcode is restarted at [positionMs] instead.
   Future<void> _seek(int positionMs) async {
+    if (_streamLost) {
+      _lastPositionMs = positionMs;
+      _emitProperty('time-pos', positionMs / 1000.0);
+      _reportStreamLost();
+      return;
+    }
     if (_transcode != null && _sessionActive && !_failed) {
       await _restartTranscode(positionMs);
       return;

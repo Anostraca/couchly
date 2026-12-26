@@ -455,7 +455,7 @@ abstract class Player {
     // Tizen has no libmpv; AVPlay plays audio-only files too (no gapless).
     // TODO(tizen-verify): music playback through AVPlay on the TV.
     if (PlatformDetector.isTizen()) {
-      return PlayerTizen();
+      return PlayerTizen(rebuildsLostStream: false);
     }
     if (Platform.isAndroid || Platform.isMacOS || Platform.isIOS || Platform.isWindows || Platform.isLinux) {
       return PlayerNative.audio();
