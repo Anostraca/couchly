@@ -11,7 +11,6 @@
 
 - Follow Dart/Flutter conventions
 - Run `dart format .` to format Dart code (note: generated files like `*.g.dart` are excluded from CI checks)
-- Run `scripts/format_native.sh --fix` to format Kotlin, Swift, C++, C, Objective-C, and native headers
 - Run `flutter analyze` before submitting to check for issues
 - Run `scripts/run_tests.sh` to run the test suite (same as `flutter test`, but scaled to your core count)
 - Test your changes thoroughly
@@ -24,9 +23,8 @@ AI-assisted pull requests must state in the PR description which model(s) were u
 
 The project includes automated CI checks that run on all pull requests:
 
-1. **Code Formatting**: Ensures code follows Dart and native formatting standards
+1. **Code Formatting**: Ensures code follows Dart formatting standards
    - Run locally: `dart format .` to format Dart files
-   - Run locally: `scripts/format_native.sh --fix` to format native files
    - Note: CI only checks non-generated files (excludes `.g.dart`, `.freezed.dart`)
    - Generated files are reformatted automatically by build tools
 
@@ -44,46 +42,6 @@ The project includes automated CI checks that run on all pull requests:
      Arguments are forwarded, so `scripts/run_tests.sh test/widgets/some_test.dart` works.
 
 All these checks must pass before your changes can be merged.
-
-### Maestro end-to-end tests
-
-Android E2E tests use [Maestro](https://maestro.mobile.dev/) against a disposable, pre-seeded Jellyfin container.
-
-Prerequisites: Java 17, Flutter and Android SDK/platform tools, a running Android emulator, Docker, and the
-[Maestro CLI](https://docs.maestro.dev/getting-started/installing-maestro).
-
-Run the suites from the repository root (`py -3` can replace `python3` on Windows):
-
-```bash
-python3 scripts/maestro/run_maestro.py basic    # Basic user flows
-python3 scripts/maestro/run_maestro.py catalog  # Catalog and music flows
-python3 scripts/maestro/run_maestro.py media    # Codec playback and track selection
-```
-
-Run one flow with `--flow`:
-
-```bash
-python3 scripts/maestro/run_maestro.py basic --flow .maestro/flows/04_search.yaml
-```
-
-Use `--skip-build` to reuse the debug APK and `--skip-jellyfin-build` to reuse the Jellyfin image. Set
-`--device <adb-serial>` when multiple devices are connected; physical devices also require `--adb-reverse`.
-
-Top-level flows live in `.maestro/flows/`, shared setup in `.maestro/subflows/`, and focused regressions in
-`.maestro/regression_flows/`. Automatic groups are declared in `scripts/maestro/run_maestro_ci.py::GROUPS`. Every top-level
-regression flow must be registered either there or in `DESTRUCTIVE_MANUAL_TARGETS`; reusable subflows are not
-independent tests. A manual-only classification must state why the flow cannot run automatically.
-
-The profile-isolation and profile-teardown regressions create and remove profile connections, so they are a destructive
-manual target rather than an automatic group. Run them only against the pre-seeded Jellyfin fixture and a disposable
-emulator, using the required opt-in:
-
-```bash
-python3 scripts/maestro/run_maestro_ci.py profile-regressions --disposable-emulator
-```
-
-The target refuses to start without `--disposable-emulator`. Each profile flow writes to its own Jellyfin log and
-diagnostics directory under `build/maestro-profile-regressions/`.
 
 ### Agent controls
 
@@ -116,7 +74,7 @@ bun scripts/agent.mjs playback stop --wait
 `app status` reports readiness and authentication/profile blockers; `--wait` waits for a usable profile session.
 The CLI requires an explicit `--uri` or `PLEZY_VM_SERVICE_URI`. It never selects a device, restarts an app, clears data,
 or changes ADB forwarding. Supply a host-reachable URI, preserving its authentication token, and keep it private.
-Do not expose the VM service publicly. The Maestro runner can build the same opt-in variant with `--agent-control`.
+Do not expose the VM service publicly.
 
 Settings discovery describes types, defaults, bounds, support, storage ownership, and application timing. Unsupported
 writes are rejected. Use `settings list --scope TYPE --profile PROFILE_ID` to discover scoped targets, then pass the
@@ -139,7 +97,7 @@ Stop the existing session before starting another; `playback stop --operation ID
 
 Commands return JSON and exit nonzero on failure. `--timeout-ms` bounds the entire invocation; mutations are never
 retried automatically. After a timeout/disconnect, inspect the returned request/operation identity and
-`playback status --operation ID` before retrying: the mutation may already have executed. Use Maestro or native UI tools
+`playback status --operation ID` before retrying: the mutation may already have executed. Use native UI tools
 alongside these controls to verify rendering, pointer/touch, keyboard, D-pad, and gamepad interaction.
 Run `bun scripts/agent.mjs --help` for the full command and structured-file options.
 

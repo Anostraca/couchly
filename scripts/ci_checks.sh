@@ -105,17 +105,6 @@ else
   FAILED=1
 fi
 
-section "native format"
-out="$(mktemp)"
-if scripts/format_native.sh --check >"$out" 2>&1; then
-  ok "native files correctly formatted"
-else
-  fail "native formatting check failed"
-  sed 's/^/    /' "$out"
-  FAILED=1
-fi
-rm -f "$out"
-
 section "Dart analyzer"
 if dart run scripts/checks/check_analyzer.dart; then
   ok "no unapproved diagnostics"

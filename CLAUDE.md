@@ -43,12 +43,8 @@ Core classes: `ExoPlayerCore`, `MpvPlayerCore`, `MultiServerProvider`, `MediaSer
 | `lib/i18n/` | slang JSON (`en.i18n.json` is base) → generated `strings*.g.dart` |
 | `lib/watch_together/` | Watch-together over `openwatchparty` relay |
 | `packages/` | Vendored plugin forks: saf_util, shared_preferences_{linux,windows}, wakelock_plus |
-| `android/ ios/ macos/ linux/ windows/` | Native runners and player plugins (`MpvPlayerPlugin.kt`, `ExoPlayerPlugin.kt`, `MpvPlayer/*.swift`, `linux/runner/mpv/`, `windows/runner/mpv/`) |
-| `tvos/` | Separate Xcode project on a forked Flutter engine (edde746/flutter-tvos 3.47.1), plugins registered by hand. Closest precedent for a Tizen port |
-| `shared/` | Code shared by native runners (Apple Swift player core, C++ mpv helpers) |
 | `server/` | Go service: watch-together relay, log upload, Discord poster host, OAuth proxy for TV tracker login, bug ingest |
-| `website/` | SvelteKit marketing site |
-| `scripts/` | codegen, CI checks, tests runner, release, maestro, perf, `agent.mjs` (VM-service agent control) |
+| `scripts/` | codegen, CI checks, tests runner, `tizen/`, `agent.mjs` (VM-service agent control) |
 | `test/` | Mirrors `lib/` (709 files) |
 
 ## Key flows
@@ -69,7 +65,7 @@ Core classes: `ExoPlayerCore`, `MpvPlayerCore`, `MultiServerProvider`, `MediaSer
   events `start-file`, `file-loaded`, `playback-restart` (first frame), `end-file`. `PlayerAndroid`
   (ExoPlayer) is the template for a non-mpv backend.
 - **HDR / audio.** Passthrough gate `platform_detector.dart:323`; codec list `player_native.dart:1110`;
-  Android `AudioOutputPolicy.kt`, `DoviBridge.kt`; display matching `video_player/parts/display_matching.dart`.
+  display matching `video_player/parts/display_matching.dart`.
 
 ## Commands
 
@@ -79,14 +75,13 @@ scripts/codegen.sh --check                   # CI drift check for generated file
 scripts/run_tests.sh [test/path_test.dart]   # flutter test, -j = cores
 flutter analyze
 dart format .                                # page width 120
-scripts/format_native.sh --fix               # Kotlin/Swift/C++
 scripts/setup_hooks.sh                       # pre-commit = scripts/ci_checks.sh (SKIP_HOOKS=1 to bypass)
 flutter run -d <device> --dart-define=PLEZY_AGENT_CONTROL=true   # debug with agent control
 bun scripts/agent.mjs --uri <vm-uri> app status                  # drive the app via VM service
 ```
 
-CI: `.github/workflows/ci.yml` (analyze, test, native tests, format, server, website),
-`build.yml` (manual release builds), `update-packages.yml` (appcast).
+CI: `.github/workflows/ci.yml` (analyze, test, server) and `tizen.yml` (TPKs and releases).
+Upstream's other platform folders are not in this fork: `docs/tizen-port/UPSTREAM.md`.
 
 ## Conventions
 

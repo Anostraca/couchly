@@ -63,7 +63,6 @@ export const HELP = {
   ],
   connection: "Explicit --uri or PLEZY_VM_SERVICE_URI is required. Supply a host-reachable authenticated VM URI; no adb forwarding or app/device selection is performed.",
   build: "flutter run -d DEVICE --dart-define=PLEZY_AGENT_CONTROL=true (debug/profile only; never release)",
-  maestro: "python3 scripts/maestro/run_maestro.py basic --device DEVICE --agent-control",
   scope: {
     types: [...SCOPES],
     options: "--scope TYPE (default app), --server/--item/--library/--profile/--account/--rule/--catalog/--connection/--channel/--dvr ID. --scope-json JSON is exclusive with scope flags; it supports advanced fields such as player persistence.",

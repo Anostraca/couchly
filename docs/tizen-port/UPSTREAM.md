@@ -15,6 +15,23 @@ flutter analyze && scripts/run_tests.sh
 source scripts/tizen/env.sh && scripts/tizen/build.sh   # must still produce a TPK
 ```
 
+The fork does not carry upstream's other platforms: `android/`, `ios/`, `macos/`, `linux/`, `windows/`, `tvos/`,
+`shared/`, `.maestro/`, their release, packaging, Maestro and perf scripts, their CI jobs, `build.yml` and
+`update-packages.yml`. Plezy's marketing site `website/` is gone too. Git reports every upstream change
+there as "deleted by us"; keep them deleted:
+
+```bash
+git status --porcelain | sed -n 's/^DU //p' | xargs git rm -q --
+```
+
+Files upstream adds there merge without a conflict, so also remove the folders again if they reappear:
+
+```bash
+git rm -rq --ignore-unmatch android ios macos linux windows tvos shared .maestro website
+```
+
+Their history stays in git; `git show upstream/main:tvos/...` still reads them.
+
 Then check the [new Linux paths](#after-every-merge) below before opening the PR.
 
 ## Tizen-owned files (take ours on conflict)
