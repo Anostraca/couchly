@@ -23,6 +23,7 @@ Then check the [new Linux paths](#after-every-merge) below before opening the PR
 |---|---|
 | `tizen/` | .NET runner: `tizen-manifest.xml` (api-version 10.0, swapped by `build.sh` for older TVs; profile tv, privileges), `App.cs` (UI pixel ratio), `Runner.csproj` (system SQLite swap), launcher icon |
 | `lib/focus/tizen_remote_keys.dart` | Remote key normalisation (installed from `main()`) |
+| `lib/focus/tizen_window_focus_gate.dart` | Nothing takes focus while another app is in front (wraps `rootShell` in `main.dart`) |
 | `lib/utils/tizen_device_info.dart` | Model and OS version via `device_info_plus_tizen` |
 | `scripts/tizen/` | Toolchain (`setup_toolchain.sh`, `env.sh`) and `build.sh` |
 | `.github/workflows/tizen.yml` | TPK builds (one per TV generation) and releases |

@@ -249,20 +249,28 @@ extension _VideoPlayerLifecycleMethods on VideoPlayerScreenState {
   }
 
   /// Arm the grace timer that releases the native AV pipeline if the app
-  /// stays backgrounded (Android TV only). Returns whether it was armed.
-  bool _armTvBackgroundPlayerSuspendTimer() {
+  /// stays backgrounded (Android TV; at once on Tizen). Returns whether it
+  /// was armed.
+  bool _armTvBackgroundPlayerSuspendTimer({bool retry = false}) {
     if (_shuttingDown) return false;
+    final isTizen = PlatformDetector.isTizen();
     if (!shouldSuspendPlayerForTvBackground(
       isAndroid: Platform.isAndroid,
       isTv: PlatformDetector.isTV(),
       isLive: widget.isLive,
       alreadySuspended: _tvSuspend.suspended,
+      isTizen: isTizen,
     )) {
       return false;
     }
-    _tvSuspend.armGrace(() {
-      _enqueueLifecycleTransition('tv_background_suspend', _suspendPlayerForTvBackground);
-    });
+    _tvSuspend.armGrace(
+      () => _enqueueLifecycleTransition('tv_background_suspend', _suspendPlayerForTvBackground),
+      grace: !isTizen
+          ? TvBackgroundSuspendState.playerSuspendGrace
+          : retry
+          ? TvBackgroundSuspendState.tizenSuspendRetry
+          : Duration.zero,
+    );
     return true;
   }
 
@@ -292,7 +300,7 @@ extension _VideoPlayerLifecycleMethods on VideoPlayerScreenState {
     if (_transitionGate.transition != PlaybackTransition.idle || !_firstFrame.uiReady.value) {
       // A reload/zap/startup flow owns the player right now; stopping under
       // it would corrupt its open sequence. Retry after another grace.
-      _armTvBackgroundPlayerSuspendTimer();
+      _armTvBackgroundPlayerSuspendTimer(retry: true);
       return;
     }
 

@@ -138,6 +138,16 @@ teardown) for at most 4 s, then `SystemNavigator.pop()` (`ui_app_exit()`). `exit
 Back-on-home exit can use it too. Home and Source only background the app (lifecycle `paused`; the
 player already releases the wakelock there). An OS kill (`OnTerminate`) still only gets `detached`.
 
+When another app covers this one, two things matter:
+
+- **Focus.** The embedder reports the view unfocused on pause. Any `requestFocus` after that makes
+  Flutter's `View` ask for window focus, which the embedder answers with
+  `ecore_wl2_window_activate`: the app jumps back to the front. The player screen reclaims focus, so
+  the remote's YouTube key showed YouTube for under a second. `TizenWindowFocusGate` blocks focus
+  until the view is focused again (S95F, 2026-12-27).
+- **Decoder.** The player screen releases AVPlay at once (Android TV: after 30 s) and reloads the
+  film at the same position on return. Live TV keeps its player, as closing it loses the time shift.
+
 ## 5. Bixby / voice
 
 Samsung documents voice only for web apps: `webapis.voiceinteraction` ([VoiceInteraction API][voice],
