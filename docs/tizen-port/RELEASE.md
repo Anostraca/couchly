@@ -39,7 +39,9 @@ TPKs with the same app id and version. They differ in the manifest's `api-versio
 
 1. Set the TV app version in `tizen/tizen-manifest.xml` (`<manifest ... version="x.y.z">`). It is
    independent of `pubspec.yaml`; Tizen allows `0-255.0-255.0-65535`.
-2. Commit, then push a tag whose version matches the manifest:
+2. Add a `## x.y.z` section to `CHANGELOG.md`: what changed for people who use the app, in plain words. It becomes
+   "What's new" in the release; a tag without it fails. Betas share the section of their version.
+3. Commit, then push a tag whose version matches the manifest:
 
    | What | Tag | Manifest | GitHub release |
    |---|---|---|---|
@@ -70,8 +72,8 @@ without a release.
 4. **Checks**, per job: exactly one TPK in `build/tizen/dist/`, it contains `tizen-manifest.xml`, and the
    packaged manifest version is the expected one. Writes the TPK and its `.sha256`.
 5. **Release** (tags only, the only job with `contents: write`): `gh release create` with all three
-   TPKs, their checksums and fixed notes (based on Plezy, not affiliated; which file fits which TV; install
-   with Apps2Samsung in Developer Mode; progressive transcodes only, no HLS; GPL-3.0 source link).
+   TPKs, their checksums, the version's section of `CHANGELOG.md` and fixed notes (based on Plezy, not affiliated;
+   which file fits which TV; install with Apps2Samsung in Developer Mode; progressive transcodes only, no HLS; GPL-3.0 source link).
 
 ## Update notice in the app
 
