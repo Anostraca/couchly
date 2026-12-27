@@ -91,6 +91,14 @@ Releases are built by GitHub Actions from `couchly-v<version>` tags; see [RELEAS
 - [docs/tizen-port/SAMSUNG.md](docs/tizen-port/SAMSUNG.md): what Samsung's platform allows and how Couchly uses it
 - [docs/tizen-port/UPSTREAM.md](docs/tizen-port/UPSTREAM.md): merging upstream Plezy changes
 
+## Support
+
+If Couchly is useful to you, you can support work on the Samsung TV port:
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/anostraca87533)
+
+Plezy, which Couchly is built on, has its own [sponsor page](https://github.com/sponsors/edde746).
+
 ## Credits and license
 
 Couchly is built on [Plezy](https://github.com/edde746/plezy) by edde746 and its contributors; all the shared app code is
