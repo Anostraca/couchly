@@ -39,6 +39,11 @@ log "flutter-tizen $PLEZY_FLUTTER_TIZEN_VERSION"
 if [[ ! -d "$H/flutter-tizen/.git" ]]; then
   git clone --depth 1 --branch "$PLEZY_FLUTTER_TIZEN_VERSION" https://github.com/flutter-tizen/flutter-tizen.git "$H/flutter-tizen"
 else
+  present="$(git -C "$H/flutter-tizen" tag --points-at HEAD)"
+  if ! grep -qxF "$PLEZY_FLUTTER_TIZEN_VERSION" <<< "$present"; then
+    git -C "$H/flutter-tizen" fetch --depth 1 origin tag "$PLEZY_FLUTTER_TIZEN_VERSION"
+    git -C "$H/flutter-tizen" checkout -q "$PLEZY_FLUTTER_TIZEN_VERSION"
+  fi
   echo "present: $(git -C "$H/flutter-tizen" describe --tags 2>/dev/null || echo unknown)"
 fi
 

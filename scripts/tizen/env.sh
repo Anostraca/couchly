@@ -14,7 +14,7 @@
 # Nothing here is written to ~/.zshrc; open a new shell to deactivate.
 
 export PLEZY_TIZEN_HOME="${PLEZY_TIZEN_HOME:-$HOME/.plezy-tizen}"
-export PLEZY_FLUTTER_TIZEN_VERSION="3.47.1-tizen.1.1.2"
+export PLEZY_FLUTTER_TIZEN_VERSION="3.47.5-tizen.1.0.2"
 
 export TIZEN_SDK="$PLEZY_TIZEN_HOME/tizen-sdk"
 export DOTNET_ROOT="$PLEZY_TIZEN_HOME/dotnet"

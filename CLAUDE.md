@@ -99,7 +99,8 @@ Route C is implemented (uncommitted until the user commits); the on-TV go/no-go 
 pending. Upstream merge guide: `docs/tizen-port/UPSTREAM.md`; Samsung capability research:
 `docs/tizen-port/SAMSUNG.md`.
 
-- flutter-tizen `3.47.1-tizen.1.1.2` matches the CI Flutter pin (avoid 3.50.1-tizen.1.0.0).
+- flutter-tizen `3.47.5-tizen.1.0.2`: same minor as the CI Flutter pin, newer patch (avoid 3.50.1-tizen.1.0.0 only,
+  broken on 32-bit arm).
 - **On flutter-tizen `Platform.isLinux` is true.** Every Tizen path is gated by `PlatformDetector.isTizen()`
   (compile-time `--dart-define=TIZEN_BUILD=true`, passed by `scripts/tizen/build.sh`; tests use
   `TvDetectionService.debugSetTizenOverride`). Tizen counts as TV and is excluded from `isDesktopOS()`;

@@ -63,7 +63,7 @@ without a release.
 1. **Version check** (first step, fails fast): the manifest version must be `x.y.z`, and on a tag
    it must equal the tag version without `couchly-v` and the prerelease suffix.
 2. **Toolchain** on `ubuntu-22.04`, same pins as `scripts/tizen/setup_toolchain.sh`: flutter-tizen
-   `3.47.1-tizen.1.1.2`, .NET 8 (`global.json` picks it over the runner's newer SDKs), Tizen SDK 10 CLI
+   `3.47.5-tizen.1.0.2`, .NET 8 (`global.json` picks it over the runner's newer SDKs), Tizen SDK 10 CLI
    with the same package list. flutter-tizen, the pub cache and the installed SDK are cached by version.
    Tag builds only read the caches: after changing a version, run the workflow on `tizen/port` once to fill
    them. GitHub drops a cache after 7 days without use; the build then installs everything again.

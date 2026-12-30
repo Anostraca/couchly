@@ -26,7 +26,7 @@ concurrency:
 
 env:
   # Same pins and packages as scripts/tizen/env.sh and scripts/tizen/setup_toolchain.sh.
-  FLUTTER_TIZEN_VERSION: 3.47.1-tizen.1.1.2
+  FLUTTER_TIZEN_VERSION: 3.47.5-tizen.1.0.2
   TIZEN_SDK_INSTALLER: web-cli_Tizen_SDK_10.0_ubuntu-64.bin
   TIZEN_SDK_PACKAGES: >-
     NativeToolchain-Gcc-9.2 IOT-Headed-6.0-NativeAppDevelopment IOT-Headed-6.5-NativeAppDevelopment-CLI

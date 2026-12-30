@@ -115,8 +115,9 @@ download entry points must check `PlatformDetector.supportsDownloads()`.
 
 Also rerun when these change upstream:
 
-- Flutter pin (`FLUTTER_VERSION` in CI): flutter-tizen must match (`scripts/tizen/env.sh`,
-  `.github/workflows/tizen.yml`); avoid flutter-tizen 3.50.1-tizen.1.0.0.
+- Flutter pin (`FLUTTER_VERSION` in CI): flutter-tizen must have the same minor version
+  (`scripts/tizen/env.sh`, `.github/workflows/tizen.yml`); its patch version may be newer. Avoid
+  3.50.1-tizen.1.0.0 only: it breaks 32-bit arm release builds, fixed in 3.50.1-tizen.1.0.1.
 - `sqlite3` / `drift`: rebuild and check that `res/flutter_assets/NativeAssetsManifest.json` in the
   TPK maps sqlite3 to `["system","libsqlite3.so.0"]` and `lib/libsqlite3.so` is absent.
 - `wakelock_plus`, `package_info_plus` platform interfaces: `wakelock_plus_tizen` 2.0.0 and
