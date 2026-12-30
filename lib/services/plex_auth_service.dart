@@ -165,6 +165,11 @@ class PlexAuthService {
     return response.data as Map<String, dynamic>;
   }
 
+  /// The page for a short code from [createPin] with `strong: false`, with the
+  /// code filled in (the URL in Plex's own QR image for a PIN). The Auth App
+  /// ([getAuthUrl]) only links strong PINs.
+  String getLinkUrl(String pinCode) => 'https://www.plex.tv/link/?${encodeQueryParameters({'pin': pinCode})}';
+
   /// Construct the Auth App URL for the user to visit
   String getAuthUrl(String pinCode) {
     final params = {'clientID': _clientIdentifier, 'code': pinCode, 'context[device][product]': _appName};

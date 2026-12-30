@@ -143,6 +143,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a Samsung TV sends its short code to plex.tv/link, not the auth page', (tester) async {
+    // Regression (#1): app.plex.tv/auth only links strong PINs. With the short
+    // code it signs the user in, then fails with "We were unable to complete
+    // this request". The QR and the browser share this URL.
+    TvDetectionService.debugSetTizenOverride(true);
+    addTearDown(() => TvDetectionService.debugSetTizenOverride(null));
+    await pumpFlow(tester);
+
+    await tester.tap(find.text(t.auth.signInWithPlex));
+    await tester.pump();
+    await tester.pump();
+
+    expect(lastPinStrong, isFalse);
+    expect(launched, ['https://www.plex.tv/link/?pin=ABCD']);
+  });
+
   testWidgets('the QR button is unaffected off a car', (tester) async {
     TvDetectionService.debugSetAutomotiveOverride(false);
     await pumpFlow(tester);

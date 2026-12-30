@@ -132,7 +132,7 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
       if (!_isCurrentAttempt(attemptId)) return;
       final pinId = pinData['id'] as int;
       final pinCode = pinData['code'] as String;
-      final url = svc.getAuthUrl(pinCode);
+      final url = useLinkCode ? svc.getLinkUrl(pinCode) : svc.getAuthUrl(pinCode);
 
       if (!_isCurrentAttempt(attemptId)) return;
       if (resolvedUseQr) {
