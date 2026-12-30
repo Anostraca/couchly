@@ -2,6 +2,10 @@
 
 What changed in Couchly for Samsung TVs. The section of a version becomes the "What's new" part of its GitHub release, where a line break shows as one: keep each entry on one line.
 
+## 1.1.3
+
+- Changed: Couchly is now built with a newer version of Flutter (3.47.5), the toolkit it runs on. There are no new features.
+
 ## 1.1.2
 
 - Fixed: signing in to Plex with the QR code or the browser ended with "We were unable to complete this request". Both now open Plex's page for linking a TV, with the code already filled in.
