@@ -2,6 +2,10 @@
 
 What changed in Couchly for Samsung TVs. The section of a version becomes the "What's new" part of its GitHub release, where a line break shows as one: keep each entry on one line.
 
+## 1.1.2
+
+- Fixed: signing in to Plex with the QR code or the browser ended with "We were unable to complete this request". Both now open Plex's page for linking a TV, with the code already filled in.
+
 ## 1.1.1
 
 - Fixed: opening YouTube with the remote while a film was open jumped back to Couchly after about a second.
