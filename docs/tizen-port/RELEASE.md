@@ -63,14 +63,16 @@ without a release.
 1. **Version check** (first step, fails fast): the manifest version must be `x.y.z`, and on a tag
    it must equal the tag version without `couchly-v` and the prerelease suffix.
 2. **Toolchain** on `ubuntu-22.04`, same pins as `scripts/tizen/setup_toolchain.sh`: flutter-tizen
-   `3.47.1-tizen.1.1.2`, .NET 8, Tizen SDK 10 CLI with the same package list. flutter-tizen, the pub
-   cache and the SDK installer are cached by version.
-3. **Build**, one parallel job per TV generation: `scripts/tizen/build.sh --release --sign ci --tizen <version>`. No log collector. Generated code is
+   `3.47.1-tizen.1.1.2`, .NET 8 (`global.json` picks it over the runner's newer SDKs), Tizen SDK 10 CLI
+   with the same package list. flutter-tizen, the pub cache and the installed SDK are cached by version.
+   Tag builds only read the caches: after changing a version, run the workflow on `tizen/port` once to fill
+   them. GitHub drops a cache after 7 days without use; the build then installs everything again.
+3. **Build**, one job for all three TPKs: `scripts/tizen/build.sh --release --sign ci --tizen all`. No log collector. Generated code is
    committed, so there is no codegen step: run `scripts/codegen.sh` and commit before tagging.
    The `ci` profile is a throwaway author certificate made in the job (password in a temporary
    gnome-keyring). No Samsung or Apps2Samsung certificate is used.
-4. **Checks**, per job: exactly one TPK in `build/tizen/dist/`, it contains `tizen-manifest.xml`, and the
-   packaged manifest version is the expected one. Writes the TPK and its `.sha256`.
+4. **Checks**: exactly the three expected TPKs in `build/tizen/dist/`, each with the expected version in its
+   packaged `tizen-manifest.xml`. Writes each TPK and its `.sha256`.
 5. **Release** (tags only, the only job with `contents: write`): `gh release create` with all three
    TPKs, their checksums, the version's section of `CHANGELOG.md` and fixed notes (based on Plezy, not affiliated;
    which file fits which TV; install with Apps2Samsung in Developer Mode; progressive transcodes only, no HLS; GPL-3.0 source link).

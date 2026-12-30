@@ -31,7 +31,7 @@ env:
   TIZEN_SDK_PACKAGES: >-
     NativeToolchain-Gcc-9.2 IOT-Headed-6.0-NativeAppDevelopment IOT-Headed-6.5-NativeAppDevelopment-CLI
     TIZEN-10.0-NativeAppDevelopment-CLI cert-add-on TV-SAMSUNG-Extension-Tools
-  TIZEN_SDK: ${{ github.workspace }}/../tizen-sdk
+  TIZEN_SDK: /home/runner/tizen-sdk
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
 
@@ -87,11 +87,8 @@ jobs:
           printf 'changes<<%s\n%s\n%s\n' "$delimiter" "$changes" "$delimiter" >> "$GITHUB_OUTPUT"
 
   tpk:
-    name: Build TPK (Tizen ${{ matrix.tizen }})
+    name: Build TPKs
     needs: version
-    strategy:
-      matrix:
-        tizen: ["6.0", "6.5", "10.0"]
     # flutter-tizen's own CI builds on 22.04; the Tizen SDK installer still wants libncurses5
     # and the KDE libraries below, which 24.04 no longer ships.
     runs-on: ubuntu-22.04
@@ -101,14 +98,19 @@ jobs:
         with:
           persist-credentials: false
 
+      # global.json makes the build use it: the runner also has newer SDKs.
       - name: Install .NET 8
-        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 8.0.x
+          skip-lts-prepass: true
 
-      - name: Cache flutter-tizen
+      # Caches are restored here and saved at the end, but never by a tag build: other tags and
+      # branches cannot read a cache saved under a tag. They can read tizen/port's, so run the
+      # workflow there after changing a version.
+      - name: Restore flutter-tizen
         id: flutter-tizen-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/flutter-tizen
           key: flutter-tizen-${{ runner.os }}-${{ env.FLUTTER_TIZEN_VERSION }}
@@ -121,39 +123,54 @@ jobs:
           fi
           echo "$RUNNER_TEMP/flutter-tizen/bin" >> "$GITHUB_PATH"
 
-      - name: Cache pub packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Restore pub packages
+        id: pub-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.pub-cache
           key: pub-tizen-${{ runner.os }}-${{ env.FLUTTER_TIZEN_VERSION }}-${{ hashFiles('pubspec.lock') }}
           restore-keys: pub-tizen-${{ runner.os }}-${{ env.FLUTTER_TIZEN_VERSION }}-
 
-      - name: Cache the Tizen SDK installer
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Restore the Tizen SDK
+        id: sdk-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: ${{ runner.temp }}/tizen-sdk-installer
-          key: tizen-sdk-installer-${{ env.TIZEN_SDK_INSTALLER }}
+          path: ~/tizen-sdk
+          key: tizen-sdk-${{ runner.os }}-${{ env.TIZEN_SDK_INSTALLER }}-${{ env.TIZEN_SDK_PACKAGES }}
 
-      - name: Install Tizen SDK 10 CLI
+      - name: Install build prerequisites
         shell: bash
         run: |
-          # Same prerequisites as flutter-tizen's CI: the installer checks for them, and the
-          # certificate password lives in gnome-keyring.
-          sudo add-apt-repository -y ppa:deadsnakes/ppa
+          # The certificate password lives in gnome-keyring.
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libncurses5 python3.8 libpython3.8 gettext zip unzip \
-            libkf5itemmodels5 libkf5kiowidgets5 libkchart2 dbus-x11 gnome-keyring
-          installer="$RUNNER_TEMP/tizen-sdk-installer/$TIZEN_SDK_INSTALLER"
-          if [[ ! -f "$installer" ]]; then
-            mkdir -p "$(dirname "$installer")"
-            curl -fL --retry 3 -o "$installer" "https://download.tizen.org/sdk/Installer/tizen-sdk_10.0/$TIZEN_SDK_INSTALLER"
-          fi
+          sudo apt-get install -y --no-install-recommends libncurses5 gettext zip unzip dbus-x11 gnome-keyring
+          echo "$TIZEN_SDK/tools" >> "$GITHUB_PATH"
+          echo "$TIZEN_SDK/tools/ide/bin" >> "$GITHUB_PATH"
+
+      - name: Install Tizen SDK 10 CLI
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          # Same prerequisites as flutter-tizen's CI: the installer checks for them.
+          sudo add-apt-repository -y ppa:deadsnakes/ppa
+          sudo apt-get install -y --no-install-recommends python3.8 libpython3.8 \
+            libkf5itemmodels5 libkf5kiowidgets5 libkchart2
+          installer="$RUNNER_TEMP/$TIZEN_SDK_INSTALLER"
+          curl -fL --retry 3 -o "$installer" "https://download.tizen.org/sdk/Installer/tizen-sdk_10.0/$TIZEN_SDK_INSTALLER"
           chmod +x "$installer"
           "$installer" --accept-license "$TIZEN_SDK"
           read -ra packages <<< "$TIZEN_SDK_PACKAGES"
           "$TIZEN_SDK/package-manager/package-manager-cli.bin" install --accept-license "${packages[@]}"
-          echo "$TIZEN_SDK/tools" >> "$GITHUB_PATH"
-          echo "$TIZEN_SDK/tools/ide/bin" >> "$GITHUB_PATH"
+          rm "$installer"
+          du -sh "$TIZEN_SDK" "$TIZEN_SDK"/* "$TIZEN_SDK"/tools/* | sort -rh | head -30
+
+      # Right after the install, so nothing from the build or the signing ends up in it.
+      - name: Save the Tizen SDK
+        if: steps.sdk-cache.outputs.cache-hit != 'true' && github.ref_type != 'tag'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/tizen-sdk
+          key: ${{ steps.sdk-cache.outputs.cache-primary-key }}
 
       - name: Set up flutter-tizen
         shell: bash
@@ -165,10 +182,9 @@ jobs:
       # Generated code (*.g.dart, *.freezed.dart, i18n) is committed, so no codegen step.
       # The keyring and the build share one D-Bus session: the Tizen CLI keeps the
       # certificate password in gnome-keyring and reads it back while signing.
-      - name: Build a TPK signed with a throwaway certificate
+      # One job for all three TPKs: they share the toolchain and the compiled Dart code.
+      - name: Build the TPKs, signed with a throwaway certificate
         shell: bash
-        env:
-          TIZEN_API: ${{ matrix.tizen }}
         run: |
           pass="$(openssl rand -hex 16)"
           echo "::add-mask::$pass"
@@ -180,41 +196,57 @@ jobs:
             echo "$CI_CERT_PASS" | gnome-keyring-daemon --unlock >/dev/null
             tizen certificate -a ci -p "$CI_CERT_PASS" -f ci-author -- "$RUNNER_TEMP/certs"
             tizen security-profiles add -n ci -a "$RUNNER_TEMP/certs/ci-author.p12" -p "$CI_CERT_PASS"
-            scripts/tizen/build.sh --release --sign ci --tizen "$TIZEN_API"
+            scripts/tizen/build.sh --release --sign ci --tizen all
           '
 
-      - name: Check the TPK
+      - name: Check the TPKs
         shell: bash
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           shopt -s nullglob
-          tpks=(build/tizen/dist/*.tpk)
-          if [[ ${#tpks[@]} -ne 1 ]]; then
-            echo "::error::expected one TPK in build/tizen/dist, found ${#tpks[@]}: ${tpks[*]}"
-            exit 1
-          fi
-          if ! unzip -Z1 "${tpks[0]}" | grep -qx 'tizen-manifest.xml'; then
-            echo "::error::${tpks[0]} has no tizen-manifest.xml"
-            exit 1
-          fi
-          packaged="$(unzip -p "${tpks[0]}" tizen-manifest.xml | sed -n 's/.*<manifest[^>]* version="\([^"]*\)".*/\1/p')"
-          if [[ "$packaged" != "$VERSION" ]]; then
-            echo "::error::packaged manifest version '$packaged' != $VERSION"
-            exit 1
-          fi
           mkdir -p dist
-          name="$(basename "${tpks[0]}")"
-          cp "${tpks[0]}" "dist/$name"
-          (cd dist && sha256sum "$name" > "$name.sha256")
-          cat "dist/$name.sha256"
+          tpks=(build/tizen/dist/*.tpk)
+          if [[ ${#tpks[@]} -ne 3 ]]; then
+            echo "::error::expected three TPKs in build/tizen/dist, found ${#tpks[@]}: ${tpks[*]}"
+            exit 1
+          fi
+          for name in "couchly_tizen6-$VERSION.tpk" "couchly_tizen6.5_9-$VERSION.tpk" "couchly-$VERSION.tpk"; do
+            tpk="build/tizen/dist/$name"
+            if [[ ! -f "$tpk" ]]; then
+              echo "::error::$tpk is missing, found: ${tpks[*]}"
+              exit 1
+            fi
+            packaged="$(unzip -p "$tpk" tizen-manifest.xml | sed -n 's/.*<manifest[^>]* version="\([^"]*\)".*/\1/p')"
+            if [[ "$packaged" != "$VERSION" ]]; then
+              echo "::error::$name: packaged manifest version '$packaged' != $VERSION"
+              exit 1
+            fi
+            cp "$tpk" "dist/$name"
+            (cd dist && sha256sum "$name" > "$name.sha256")
+            cat "dist/$name.sha256"
+          done
           ls -l dist
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: couchly-${{ needs.version.outputs.version }}-tizen${{ matrix.tizen }}-tpk
+          name: couchly-${{ needs.version.outputs.version }}-tpk
           path: dist/*
           if-no-files-found: error
+
+      - name: Save flutter-tizen
+        if: steps.flutter-tizen-cache.outputs.cache-hit != 'true' && github.ref_type != 'tag'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/flutter-tizen
+          key: ${{ steps.flutter-tizen-cache.outputs.cache-primary-key }}
+
+      - name: Save pub packages
+        if: steps.pub-cache.outputs.cache-hit != 'true' && github.ref_type != 'tag'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.pub-cache
+          key: ${{ steps.pub-cache.outputs.cache-primary-key }}
 
   release:
     name: GitHub release
@@ -226,8 +258,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
-          pattern: couchly-${{ needs.version.outputs.version }}-tizen*-tpk
-          merge-multiple: true
+          name: couchly-${{ needs.version.outputs.version }}-tpk
           path: dist
 
       - name: Create the release
