@@ -29,7 +29,7 @@ env:
   FLUTTER_TIZEN_VERSION: 3.47.5-tizen.1.0.2
   TIZEN_SDK_INSTALLER: web-cli_Tizen_SDK_10.0_ubuntu-64.bin
   TIZEN_SDK_PACKAGES: >-
-    NativeToolchain-Gcc-9.2 IOT-Headed-6.0-NativeAppDevelopment IOT-Headed-6.5-NativeAppDevelopment-CLI
+    NativeToolchain-Gcc-9.2 IOT-Headed-6.0-NativeAppDevelopment-CLI IOT-Headed-6.5-NativeAppDevelopment-CLI
     TIZEN-10.0-NativeAppDevelopment-CLI cert-add-on TV-SAMSUNG-Extension-Tools
   TIZEN_SDK: /home/runner/tizen-sdk
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
@@ -136,7 +136,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/tizen-sdk
-          key: tizen-sdk-${{ runner.os }}-${{ env.TIZEN_SDK_INSTALLER }}-${{ env.TIZEN_SDK_PACKAGES }}
+          key: tizen-sdk-arm-${{ runner.os }}-${{ env.TIZEN_SDK_INSTALLER }}-${{ env.TIZEN_SDK_PACKAGES }}
 
       - name: Install build prerequisites
         shell: bash
@@ -162,9 +162,22 @@ jobs:
           read -ra packages <<< "$TIZEN_SDK_PACKAGES"
           "$TIZEN_SDK/package-manager/package-manager-cli.bin" install --accept-license "${packages[@]}"
           rm "$installer"
-          du -sh "$TIZEN_SDK" "$TIZEN_SDK"/* "$TIZEN_SDK"/tools/* | sort -rh | head -30
 
-      # Right after the install, so nothing from the build or the signing ends up in it.
+      # The whole SDK makes a 6 GB cache, and GitHub keeps 10 GB per repository. The TPKs only need
+      # the 32-bit arm compilers and rootstraps.
+      - name: Trim the Tizen SDK
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          cd "$TIZEN_SDK"
+          rm -rf ide tools/{aarch64,x86_64,i586,riscv64}-linux-* \
+            tools/{sec-tv-simulator,efl-tools,dynamic-analyzer,emulator} \
+            platforms/*/common/{on-demand,efl-tool,emulator*} platforms/*/*/{samples,emulator*} \
+            platforms/*/*/rootstraps/*-{device64,emulator,emulator64,riscv64}.core
+          du -xm --max-depth=3 . | sort -rn | head -40
+
+      # Right after the trim, so nothing from the build or the signing ends up in it.
       - name: Save the Tizen SDK
         if: steps.sdk-cache.outputs.cache-hit != 'true' && github.ref_type != 'tag'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
